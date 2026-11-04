@@ -144,8 +144,18 @@ async function api(fn, arg) {
   try { r = await fetch(url, { redirect: 'follow' }); } catch (e) { throw new Error('ເຊື່ອມຕໍ່ຊີດບໍ່ໄດ້. ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່.'); }
   let j; try { j = await r.json(); } catch (e) { throw new Error('ຊີດຕອບກັບບໍ່ຖືກຕ້ອງ. ກວດການຕັ້ງຄ່າ Apps Script (Anyone).'); }
   if (!j.ok) throw new Error(j.error || 'ຜິດພາດ');
-  return j.data;
+  const d = j.data, tab = payload.tab || S.tab;
+  if (d && d.orders) d.orders.forEach(o => normFree(o, tab));
+  if (d && d.order) normFree(d.order, tab);
+  return d;
 }
+/* "( 1 free 1)" products: the sheet counts deals, so 1 = 2 pieces, 2 = 4 … (live tabs from Nov 2026 on). */
+function tabTime(name) { const m = String(name || '').match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/); if (!m) return 0; let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]).getTime(); }
+function normFree(o, tab) {
+  if (!o || !o.items || tabTime(tab) < new Date(2026, 10, 1).getTime()) return;
+  o.items.forEach(it => { if (!it.free && /1\s*free\s*1/i.test((it.name || '') + ' ' + (it.raw || ''))) { it.free = true; it.deal = it.qty; it.qty = it.qty * 2; } });
+}
+const freeTag = it => it.free ? `<div style="margin-top:4px"><span class="pill p">🎁 1 ແຖມ 1 · ສັ່ງ ${it.deal} = ເອົາ ${it.qty} ອັນ</span></div>` : '';
 async function apiPost(body) {
   let r;
   try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: S.pin }, body)), redirect: 'follow' }); }
@@ -280,7 +290,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-10-24a';
+const BUILD = '2026-11-04a';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -369,7 +379,7 @@ function renderOrder() {
   const items = o.items.map((it, i) => {
     const c = o.packed ? it.qty : S.counts[i];
     const cls = c >= it.qty ? 'done' : c > 0 ? 'part' : 'none';
-    return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)}${it.code && it.barcode ? ' · ' : ''}${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ</i>'}</span></div>
+    return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)}${it.code && it.barcode ? ' · ' : ''}${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ</i>'}</span>${freeTag(it)}</div>
       ${!o.packed && !it.barcode ? `<button class="btn sm" data-tick="${i}" ${B}>${S.counts[i] >= it.qty ? 'ຍົກເລີກ' : '✓ ໝາຍ'}</button>` : ''}
       ${!o.packed && it.barcode && S.counts[i] > 0 ? `<button class="btn sm" data-minus="${i}">−</button>` : ''}
       <div class="cnt ${cls}">${o.packed ? '✓ ' + it.qty : c + '/' + it.qty}</div></div>`;
@@ -862,7 +872,7 @@ function renderScanItems() {
   $('#scanTitle').textContent = 'ອໍເດີ #' + o.no;
   $('#scanItems').innerHTML = o.items.map((it, i) => {
     const c = S.counts[i], cls = c >= it.qty ? 'done' : c > 0 ? 'part' : 'none';
-    return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)} ${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ — ໝາຍຢູ່ໜ້າອໍເດີ</i>'}</span></div><div class="cnt ${cls}">${c}/${it.qty}</div></div>`;
+    return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)} ${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ — ໝາຍຢູ່ໜ້າອໍເດີ</i>'}</span>${freeTag(it)}</div><div class="cnt ${cls}">${c}/${it.qty}</div></div>`;
   }).join('');
 }
 const cam = { stream: null, track: null, timer: null, busy: false, n: 0, torch: false };
