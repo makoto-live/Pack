@@ -290,7 +290,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-11-04a';
+const BUILD = '2026-11-05a';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -353,16 +353,20 @@ const label = it => it.name || it.raw || it.code || it.barcode;
 const PH = {}, phAsked = {};
 const phGet = k => { if (PH[k]) return PH[k]; try { const v = localStorage.getItem('ps_ph_' + k); if (v) return (PH[k] = v); } catch (e) {} return null; };
 const pimg = it => { const d = it.barcode && phGet(it.barcode); return d ? `<img class="pimg" src="${d}" data-zoom="${esc(it.barcode)}" alt="">` : '<div class="pimg">📦</div>'; };
+/* Every order checks its photos again at most every 10 minutes: a new or replaced photo in Drive shows up by itself. */
+const phKey = k => { try { return localStorage.getItem('ps_pk_' + k) || ''; } catch (e) { return ''; } };
 async function loadPhotos(o) {
   const now = Date.now();
-  const codes = [...new Set(o.items.map(it => it.barcode).filter(k => k && !phGet(k) && !(phAsked[k] > now - 600000)))];
+  const codes = [...new Set(o.items.map(it => it.barcode).filter(k => k && !(phAsked[k] > now - 600000)))].slice(0, 40);
   if (!codes.length) return;
   codes.forEach(k => phAsked[k] = now);
+  const have = {}; codes.forEach(k => { if (phGet(k)) have[k] = phKey(k); });
   try {
-    const r = await api('apiPhotos', { codes: codes });
-    let got = 0;
-    Object.entries(r.photos || {}).forEach(([k, d]) => { PH[k] = d; got++; try { localStorage.setItem('ps_ph_' + k, d); } catch (e) {} });
-    if (got && S.cur && S.cur.no === o.no) { if (!$('#scanner').classList.contains('hidden')) renderScanItems(); else renderOrder(); }
+    const r = await api('apiPhotos', { codes: codes, have: have });
+    let changed = 0;
+    Object.entries(r.photos || {}).forEach(([k, d]) => { PH[k] = d; changed++; try { localStorage.setItem('ps_ph_' + k, d); localStorage.setItem('ps_pk_' + k, (r.keys || {})[k] || ''); } catch (e) {} });
+    if (r.keys) codes.forEach(k => { if (r.keys[k] === '' && phGet(k)) { delete PH[k]; changed++; try { localStorage.removeItem('ps_ph_' + k); localStorage.removeItem('ps_pk_' + k); } catch (e) {} } });
+    if (changed && S.cur && S.cur.no === o.no) { if (!$('#scanner').classList.contains('hidden')) renderScanItems(); else renderOrder(); }
   } catch (e) { codes.forEach(k => delete phAsked[k]); }
 }
 document.addEventListener('click', e => {
