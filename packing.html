@@ -290,7 +290,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-11-05a';
+const BUILD = '2026-11-06a';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -470,11 +470,12 @@ async function pdfPageImage(u8, id, page, tracking) {
       if (tc.items.map(x => x.str).join(' ').replace(/\s/g, '').includes(key)) { n = i; break; }
     }
   }
-  const pg = await doc.getPage(n), vp = pg.getViewport({ scale: 2 });
+  const pg = await doc.getPage(n), w1 = pg.getViewport({ scale: 1 }).width;
+  const vp = pg.getViewport({ scale: Math.min(6, Math.max(3, 1800 / w1)) });   // sharp: about 1800px wide
   const c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height;
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
   await pg.render({ canvasContext: g, viewport: vp }).promise;
-  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.9));
+  return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
 }
 const pdfBytes = {};
 async function fetchLabel(o) {
