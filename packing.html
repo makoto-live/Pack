@@ -290,7 +290,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-11-06a';
+const BUILD = '2026-11-06b';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -478,6 +478,29 @@ async function pdfPageImage(u8, id, page, tracking) {
   return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.95));
 }
 const pdfBytes = {};
+/* Problem list: show the label itself (the PDF page or the photo), not just "page 6". */
+const PRB = {}, prbAsked = {}, lblBytes = {};
+function getLabelBytes(id) {
+  return lblBytes[id] = lblBytes[id] || api('apiLabelImg', { id }).then(r => {
+    const bin = atob(r.data), u8 = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+    if (r.type === 'application/pdf') pdfBytes[id] = u8;
+    return { u8, type: r.type || '' };
+  }).catch(e => { delete lblBytes[id]; throw e; });
+}
+function probImg(p) {
+  const k = p.key || p.id;
+  if (PRB[k]) return `<img class="lblimg" src="${PRB[k]}" data-zoom="1" alt="" style="width:100%;max-height:55vh;object-fit:contain;margin-top:6px">`;
+  if (!prbAsked[k]) {
+    prbAsked[k] = 1;
+    getLabelBytes(p.id).then(async b => {
+      const blob = b.type === 'application/pdf' ? await pdfPageImage(b.u8, p.id, p.page || 1) : new Blob([b.u8], { type: b.type || 'image/jpeg' });
+      PRB[k] = URL.createObjectURL(blob);
+      if (S.filter === 'labels' && !S.cur && !S.queue) renderList();
+    }).catch(() => { delete prbAsked[k]; });
+  }
+  return '<div class="mute" style="margin-top:6px">ກຳລັງໂຫຼດຮູບໃບສົ່ງ…</div>';
+}
 async function fetchLabel(o) {
   try {
     let u8 = pdfBytes[o.label], type = u8 ? 'application/pdf' : '';
@@ -678,7 +701,8 @@ function sendAllBar() {
       ${bad ? `<div class="warnbox">❌ ສົ່ງບໍ່ໄດ້ ${bad} ອໍເດີ — ເປີດອໍເດີເພື່ອລອງໃໝ່</div>` : ''}</div>
     ${(S.problems || []).length ? `<div class="section"><h4>ຮູບທີ່ມີບັນຫາ (${S.problems.length})</h4>${S.problems.map(p => `
       <div class="item" style="flex-wrap:wrap"><div class="nm"><b>${p.kind === 'dup' ? '⚠ ຊ້ຳ' : '❓ ອ່ານບໍ່ໄດ້'}</b><span class="mute">${esc(p.why)} · ${esc(p.at)}</span>
-        <a href="https://drive.google.com/file/d/${esc(p.id)}/view${p.page ? '#page=' + esc(p.page) : ''}" target="_blank">${p.pdf ? '📄 ເບິ່ງ PDF' + (p.page ? ' ໜ້າ ' + esc(p.page) : '') : '📷 ເບິ່ງຮູບ'}</a></div>
+        <a href="https://drive.google.com/file/d/${esc(p.id)}/view${p.page ? '#page=' + esc(p.page) : ''}" target="_blank" class="mute">ເປີດໃນ Drive</a></div>
+        <div style="flex-basis:100%">${probImg(p)}</div>
         <button class="btn sm" data-assign="${esc(p.key || p.id)}">ໃສ່ເລກອໍເດີ</button><button class="btn sm" data-dismiss="${esc(p.key || p.id)}">ລຶບອອກ</button></div>`).join('')}</div>` : ''}`;
 }
 function startQueue() {
