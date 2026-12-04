@@ -145,7 +145,7 @@ async function api(fn, arg) {
   let j; try { j = await r.json(); } catch (e) { throw new Error('ຊີດຕອບກັບບໍ່ຖືກຕ້ອງ. ກວດການຕັ້ງຄ່າ Apps Script (Anyone).'); }
   if (!j.ok) throw new Error(j.error || 'ຜິດພາດ');
   const d = j.data, tab = payload.tab || S.tab;
-  if (d && d.orders) d.orders.forEach(o => normFree(o, tab));
+  if (d && d.orders) d.orders.forEach(o => { normFree(o, tab); applyOos(o); });
   if (d && d.order) normFree(d.order, tab);
   return d;
 }
@@ -167,7 +167,41 @@ async function apiPost(body) {
 /* Makoto order (wholesale W-orders): out-of-stock goes to the invoice app, which also updates this sheet. */
 const MO_API = 'https://script.google.com/macros/s/AKfycbwSS85eI1RTjAp0R9OK9UQ7FAWdt3T0qbWRTAvGf-Rh9VqpA2trIBxDaF5e6b0-aIIlHQ/exec';
 const isWholesale = o => /^W\d+$/.test(String(o && o.no || ''));
-const isOos = it => Number(it.qty) === 0;
+const isOos = it => !!it.oos || Number(it.qty) === 0;
+/* Out-of-stock lines come from the Makoto order invoice, so they show crossed out whatever the sheet row says. */
+S.oosMap = {};
+function applyOos(o) {
+  if (!isWholesale(o)) return;
+  const lines = S.oosMap[o.no]; if (!lines) return;
+  const used = new Set();
+  lines.forEach(l => {
+    let k = o.items.findIndex((it, j) => !used.has(j) && it.barcode === l.b);
+    if (k < 0) {
+      if (!l.oos) return;
+      o.items.push({ code: '', barcode: l.b, name: l.b + ' - ' + l.n, qty: 0, oos: true, extra: true });
+      if (S.cur === o) S.counts.push(0);
+      k = o.items.length - 1;
+    }
+    used.add(k);
+    const it = o.items[k];
+    if (l.oos) { it.oos = true; it.qty = 0; }
+    else if (it.oos || Number(it.qty) === 0) { it.oos = false; it.qty = l.q; }
+  });
+}
+let oosAt = 0;
+async function refreshOos(force) {
+  const nos = S.orders.filter(isWholesale).map(o => o.no);
+  if (!nos.length) return;
+  if (!force && Date.now() - oosAt < 20000) return;
+  oosAt = Date.now();
+  try {
+    const r = await moCall({ action: 'packInfo', from: 'pack', staff: S.staff || 'packing app', nos });
+    const before = JSON.stringify(S.oosMap); S.oosMap = r;
+    if (JSON.stringify(r) === before && !force) return;
+    S.orders.forEach(applyOos);
+    if (S.cur) { if (!$('#scanner').classList.contains('hidden')) renderScanItems(); else renderOrder(); } else if (!S.queue) renderList();
+  } catch (e) {}
+}
 async function moCall(body) {
   let r;
   try { r = await fetch(MO_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' }); }
@@ -183,8 +217,8 @@ async function markOos(i, val) {
   try {
     const inv = await moCall({ action: 'outOfStock', from: 'pack', staff: S.staff || 'packing app', no: o.no, i, b: it.barcode, value: val });
     toast((val ? '✓ ໝົດສະຕັອກ' : '✓ ເອົາຄືນແລ້ວ') + ' · ບິນ #' + o.no + ' ລວມໃໝ່ ' + money(inv.total), 4000);
-    if (!val) S.counts[i] = 0;
-    saveScan(); loadOrders(true);
+    if (val) { it.oos = true; it.qty = 0; } else { it.oos = false; S.counts[i] = 0; }
+    saveScan(); renderOrder(); refreshOos(true); loadOrders(true);
   } catch (e) {
     toast('⚠ ' + errMsg(e), 5000);
   }
@@ -280,8 +314,8 @@ async function loadOrders(quiet) {
   try {
     const r = await api('apiOrders', { tab: S.tab, ver: quiet ? S.ver : '' });
     setLive(true);
-    if (r.unchanged) { S.at = r.at; return; }
-    applyOrders(r);
+    if (r.unchanged) { S.at = r.at; refreshOos(); return; }
+    applyOrders(r); refreshOos();
   } catch (e) {
     setLive(false);
     if (!quiet) { toast('⚠ ' + errMsg(e), 5000); if (!S.cur) $('#app').innerHTML = `<div class="center">⚠ ${esc(errMsg(e))}</div>`; }
@@ -315,7 +349,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-12-04b';
+const BUILD = '2026-12-04c';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -904,7 +938,10 @@ function handleCode(raw) {
   const o = S.cur; if (!o || o.packed) return;
   const text = String(raw || '').trim(); if (!text) return;
   const key = normKey(text);
-  const idx = o.items.map((_, i) => i).filter(i => matches(o.items[i], key));
+  const idx = o.items.map((_, i) => i).filter(i => matches(o.items[i], key) && !(isWholesale(o) && isOos(o.items[i])));
+  if (!idx.length && isWholesale(o) && o.items.some(it => isOos(it) && matches(it, key))) {
+    flash('warn', '✕ ສິນຄ້ານີ້ໝົດສະຕັອກ — ບໍ່ຕ້ອງຈັດ'); beep(440, .3); vib([100, 60, 100]); return;
+  }
   if (!idx.length) {
     const nm = S.names[key];
     flash('bad', '✗ ບໍ່ມີໃນອໍເດີນີ້' + (nm ? ': ' + nm : '') + ' (' + text + ')');
