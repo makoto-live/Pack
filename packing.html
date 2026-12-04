@@ -164,6 +164,35 @@ async function apiPost(body) {
   if (!j.ok) throw new Error(j.error || 'ຜິດພາດ');
   return j.data;
 }
+/* Makoto order (wholesale W-orders): out-of-stock goes to the invoice app, which also updates this sheet. */
+const MO_API = 'https://script.google.com/macros/s/AKfycbwSS85eI1RTjAp0R9OK9UQ7FAWdt3T0qbWRTAvGf-Rh9VqpA2trIBxDaF5e6b0-aIIlHQ/exec';
+const isWholesale = o => /^W\d+$/.test(String(o && o.no || ''));
+const isOos = it => Number(it.qty) === 0;
+async function moCall(body) {
+  let r;
+  try { r = await fetch(MO_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body), redirect: 'follow' }); }
+  catch (e) { throw new Error('ເຊື່ອມຕໍ່ Makoto order ບໍ່ໄດ້. ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່.'); }
+  let j; try { j = await r.json(); } catch (e) { throw new Error('Makoto order ຕອບກັບບໍ່ຖືກຕ້ອງ.'); }
+  if (!j.ok) throw new Error(j.error || 'ຜິດພາດ');
+  return j.data;
+}
+async function markOos(i, val) {
+  const o = S.cur, it = o && o.items[i]; if (!it) return;
+  if (!await confirmBox((val ? 'ສິນຄ້ານີ້ໝົດສະຕັອກ?\n' : 'ເອົາຄືນ (ມີສິນຄ້າ)?\n') + label(it) + (val ? ' × ' + it.qty : '') + '\n\nໃບບິນຂອງລູກຄ້າ #' + o.no + ' ຈະຖືກແກ້ອັດຕະໂນມັດ.')) return;
+  let pin = store.get('mo_pin');
+  if (!pin) { pin = await ask('PIN Makoto order', 'PIN ພະນັກງານຂອງ Makoto order (ໃສ່ຄັ້ງດຽວ)', '', 'password'); if (!pin) return; }
+  toast('ກຳລັງບັນທຶກ…', 8000);
+  try {
+    const inv = await moCall({ action: 'outOfStock', apin: pin.trim(), staff: S.staff, no: o.no, i, b: it.barcode, value: val });
+    store.set('mo_pin', pin.trim());
+    toast((val ? '✓ ໝົດສະຕັອກ' : '✓ ເອົາຄືນແລ້ວ') + ' · ບິນ #' + o.no + ' ລວມໃໝ່ ' + money(inv.total), 4000);
+    if (!val) S.counts[i] = 0;
+    saveScan(); loadOrders(true);
+  } catch (e) {
+    if (/PIN/.test(errMsg(e))) store.del('mo_pin');
+    toast('⚠ ' + errMsg(e), 5000);
+  }
+}
 const errMsg = e => String((e && e.message) || e || 'ຜິດພາດ').replace(/^Exception:\s*/, '');
 
 /* ---------- feedback ---------- */
@@ -381,9 +410,14 @@ function renderOrder() {
   const done = complete(), B = '';
   const who = (by, at) => (by || at) ? `<div class="mute">${esc(by)}${by && at ? ' · ' : ''}${esc(at)}</div>` : '';
   const items = o.items.map((it, i) => {
+    const W = isWholesale(o), oos = W && isOos(it);
+    if (oos) return `<div class="item" style="opacity:.75">${pimg(it)}<div class="nm"><b style="text-decoration:line-through">${esc(label(it))}</b><span class="mute">${esc(it.barcode)}</span>
+      <div style="margin-top:4px"><span class="pill bad">✕ ໝົດສະຕັອກ — ບໍ່ຕ້ອງຈັດ</span></div></div>
+      ${!o.packed ? `<button class="btn sm" data-oos="${i}" data-v="0">↩ ມີ</button>` : ''}<div class="cnt none">—</div></div>`;
     const c = o.packed ? it.qty : S.counts[i];
     const cls = c >= it.qty ? 'done' : c > 0 ? 'part' : 'none';
-    return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)}${it.code && it.barcode ? ' · ' : ''}${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ</i>'}</span>${freeTag(it)}</div>
+    return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)}${it.code && it.barcode ? ' · ' : ''}${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ</i>'}</span>${freeTag(it)}
+      ${W && !o.packed && c < it.qty ? `<div style="margin-top:6px"><button class="btn sm" data-oos="${i}" data-v="1" style="background:var(--badbg);color:#991b1b">✕ ໝົດສະຕັອກ</button></div>` : ''}</div>
       ${!o.packed && !it.barcode ? `<button class="btn sm" data-tick="${i}" ${B}>${S.counts[i] >= it.qty ? 'ຍົກເລີກ' : '✓ ໝາຍ'}</button>` : ''}
       ${!o.packed && it.barcode && S.counts[i] > 0 ? `<button class="btn sm" data-minus="${i}">−</button>` : ''}
       <div class="cnt ${cls}">${o.packed ? '✓ ' + it.qty : c + '/' + it.qty}</div></div>`;
@@ -900,6 +934,7 @@ function renderScanItems() {
   const o = S.cur; if (!o) return;
   $('#scanTitle').textContent = 'ອໍເດີ #' + o.no;
   $('#scanItems').innerHTML = o.items.map((it, i) => {
+    if (isWholesale(o) && isOos(it)) return `<div class="item" style="opacity:.6">${pimg(it)}<div class="nm"><b style="text-decoration:line-through">${esc(label(it))}</b><span class="pill bad">✕ ໝົດສະຕັອກ</span></div><div class="cnt none">—</div></div>`;
     const c = S.counts[i], cls = c >= it.qty ? 'done' : c > 0 ? 'part' : 'none';
     return `<div class="item">${pimg(it)}<div class="nm"><b>${esc(label(it))}</b><span class="mute">${esc(it.code)} ${esc(it.barcode) || '<i>ບໍ່ມີບາໂຄດ — ໝາຍຢູ່ໜ້າອໍເດີ</i>'}</span>${freeTag(it)}</div><div class="cnt ${cls}">${c}/${it.qty}</div></div>`;
   }).join('');
@@ -1008,12 +1043,13 @@ async function closeScanner() {
 
 /* ---------- events ---------- */
 document.addEventListener('click', async e => {
-  const t = e.target.closest('[data-f],[data-open],[data-act],[data-undo],[data-tick],[data-minus],[data-assign],[data-dismiss]'); if (!t) return;
+  const t = e.target.closest('[data-f],[data-open],[data-act],[data-undo],[data-tick],[data-minus],[data-assign],[data-dismiss],[data-oos]'); if (!t) return;
   const d = t.dataset;
   if (d.f) { S.filter = d.f; renderList(); return; }
   if (d.assign) { assignLabel(d.assign); return; }
   if (d.dismiss) { if (await confirmBox('ລຶບຮູບນີ້ອອກຈາກລາຍການ? (ຮູບຍັງຢູ່ໃນ Drive)')) { S.problems = S.problems.filter(p => (p.key || p.id) !== d.dismiss); renderList(); api('apiLabelDismiss', { id: d.dismiss }).catch(e => toast('⚠ ' + errMsg(e))); } return; }
   if (d.open) { openOrder(d.open); return; }
+  if (d.oos !== undefined) { markOos(+d.oos, d.v === '1'); return; }
   if (d.tick !== undefined) { const i = +d.tick, it = S.cur.items[i]; S.counts[i] = S.counts[i] >= it.qty ? 0 : it.qty; saveScan(); renderOrder(); return; }
   if (d.minus !== undefined) { const i = +d.minus; if (S.counts[i] > 0) S.counts[i]--; saveScan(); renderOrder(); return; }
   if (d.undo) { if (await confirmBox('ຍົກເລີກ “' + ACT_LA[d.undo] + '” ຂອງອໍເດີ #' + S.cur.no + '?')) update(d.undo, false); return; }
