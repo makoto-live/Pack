@@ -179,17 +179,13 @@ async function moCall(body) {
 async function markOos(i, val) {
   const o = S.cur, it = o && o.items[i]; if (!it) return;
   if (!await confirmBox((val ? 'ສິນຄ້ານີ້ໝົດສະຕັອກ?\n' : 'ເອົາຄືນ (ມີສິນຄ້າ)?\n') + label(it) + (val ? ' × ' + it.qty : '') + '\n\nໃບບິນຂອງລູກຄ້າ #' + o.no + ' ຈະຖືກແກ້ອັດຕະໂນມັດ.')) return;
-  let pin = store.get('mo_pin');
-  if (!pin) { pin = await ask('PIN Makoto order', 'PIN ພະນັກງານຂອງ Makoto order (ໃສ່ຄັ້ງດຽວ)', '', 'password'); if (!pin) return; }
   toast('ກຳລັງບັນທຶກ…', 8000);
   try {
-    const inv = await moCall({ action: 'outOfStock', apin: pin.trim(), staff: S.staff, no: o.no, i, b: it.barcode, value: val });
-    store.set('mo_pin', pin.trim());
+    const inv = await moCall({ action: 'outOfStock', from: 'pack', staff: S.staff || 'packing app', no: o.no, i, b: it.barcode, value: val });
     toast((val ? '✓ ໝົດສະຕັອກ' : '✓ ເອົາຄືນແລ້ວ') + ' · ບິນ #' + o.no + ' ລວມໃໝ່ ' + money(inv.total), 4000);
     if (!val) S.counts[i] = 0;
     saveScan(); loadOrders(true);
   } catch (e) {
-    if (/PIN/.test(errMsg(e))) store.del('mo_pin');
     toast('⚠ ' + errMsg(e), 5000);
   }
 }
@@ -319,7 +315,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-12-04a';
+const BUILD = '2026-12-04b';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
