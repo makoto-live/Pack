@@ -337,14 +337,11 @@ async function loadHistory() {
   } catch (e) { S.hist = {}; }
 }
 function drawChips() {
-  const nh = S.hist ? Object.keys(S.hist).filter(b => S.pmap[b]).length : 0;
   $('#modes').innerHTML = `<button data-m="all" class="${S.mode === 'all' ? 'on' : ''}">ທັງໝົດ (${S.products.length})</button>` +
-    `<button data-m="fav" class="${S.mode === 'fav' ? 'on' : ''}">⭐ ເຄີຍສັ່ງ (${nh})</button>` +
     `<button data-m="cart" class="${S.mode === 'cart' ? 'on' : ''}">🛒 ໃນກະຕ່າ (${cartCount()})</button>`;
   $('#modes').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.mode = b.dataset.m; S.shown = 60; drawChips(); listProducts(); });
 }
 function base() {
-  if (S.mode === 'fav') return S.products.filter(p => S.hist && S.hist[p.b]);
   if (S.mode === 'cart') return S.products.filter(p => S.cart[p.b]);
   return S.products;
 }
@@ -357,7 +354,7 @@ function filtered() {
 function listProducts() {
   const list = filtered();
   const el = $('#plist');
-  el.innerHTML = (list.length ? '' : `<div class="center">${S.mode === 'fav' && !S.q ? 'ຍັງບໍ່ເຄີຍສັ່ງ' : 'ບໍ່ພົບສິນຄ້າ'}</div>`) + list.slice(0, S.shown).map(prodCard).join('') +
+  el.innerHTML = (list.length ? '' : `<div class="center">ບໍ່ພົບສິນຄ້າ</div>`) + list.slice(0, S.shown).map(prodCard).join('') +
     (list.length > S.shown ? `<button class="btn more" id="more">ສະແດງເພີ່ມ (${list.length - S.shown})</button>` : '');
   bindSteppers(el, refreshCard); observePhotos(el);
   const m = $('#more'); if (m) m.onclick = () => { S.shown += 60; listProducts(); };
