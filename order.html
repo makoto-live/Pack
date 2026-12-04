@@ -293,8 +293,16 @@ async function loadProducts() {
   else S.products = await api('products');
   S.productsAt = Date.now();
   S.pmap = {}; S.products.forEach(p => S.pmap[p.b] = p);
+  setTimeout(preloadAllPhotos, 1500);
   // drop items from an old cart that are no longer sold
   Object.keys(S.cart).forEach(b => { if (!S.pmap[b]) delete S.cart[b]; }); saveCart();
+}
+
+// every product photo downloads in the background after the first screen, so no scrolling is needed
+function preloadAllPhotos() {
+  if (!S.products) return;
+  S.products.forEach(p => { if (!p.pic && !S.ph[p.b] && !S.phAsked[p.b]) phQueue.add(p.b); });
+  if (phQueue.size) { clearTimeout(phTimer); phTimer = setTimeout(loadPhotos, 50); }
 }
 
 function stepper(b) {
