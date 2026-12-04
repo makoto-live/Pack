@@ -368,18 +368,43 @@ function listProducts() {
 let phQueue = new Set(), phTimer;
 const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); phQueue.add(e.target.dataset.ph); clearTimeout(phTimer); phTimer = setTimeout(loadPhotos, 250); } }), { rootMargin: '200px' }) : null;
 function observePhotos(root) { if (io) root.querySelectorAll('[data-ph]').forEach(x => { if (!S.phAsked[x.dataset.ph]) io.observe(x); }); }
+/* photos are kept on the phone (IndexedDB) so each one downloads only once */
+const phDB = (() => {
+  let dbp = null;
+  const open = () => dbp || (dbp = new Promise(res => {
+    try { const r = indexedDB.open('makoto_order_photos', 1); r.onupgradeneeded = () => r.result.createObjectStore('p'); r.onsuccess = () => res(r.result); r.onerror = () => res(null); } catch (e) { res(null); }
+  }));
+  return {
+    get: async keys => { const db = await open(); if (!db) return {}; return new Promise(res => { const out = {}; try { const tx = db.transaction('p'); const st = tx.objectStore('p'); keys.forEach(k => { const q = st.get(k); q.onsuccess = () => { if (q.result) out[k] = q.result; }; }); tx.oncomplete = () => res(out); tx.onerror = () => res(out); } catch (e) { res(out); } }); },
+    put: async m => { const db = await open(); if (!db) return; try { const tx = db.transaction('p', 'readwrite'); const st = tx.objectStore('p'); Object.keys(m).forEach(k => st.put(m[k], k)); } catch (e) {} }
+  };
+})();
+function showPhoto(c, src) {
+  S.ph[c] = src;
+  document.querySelectorAll(`[data-ph="${CSS.escape(c)}"]`).forEach(x => x.outerHTML = `<img class="pimg" src="${src}" alt="">`);
+}
 let phBusy = 0;
 async function loadPhotos() {
-  // small batches, 3 at a time, so photos appear one group after another
-  while (phBusy < 3) {
-    const codes = [...phQueue].filter(c => !S.phAsked[c]).slice(0, 6);
-    phQueue = new Set([...phQueue].filter(c => !codes.includes(c)));
-    if (!codes.length) return;
-    codes.forEach(c => S.phAsked[c] = 1);
+  const want = [...phQueue].filter(c => !S.phAsked[c]);
+  if (!want.length) return;
+  want.forEach(c => S.phAsked[c] = 1);
+  phQueue = new Set();
+  const local = await phDB.get(want);
+  Object.keys(local).forEach(c => showPhoto(c, local[c]));
+  const need = want.filter(c => !local[c]);
+  for (let i = 0; i < need.length; i += 4) phPending.push(need.slice(i, i + 4));
+  pumpPhotos();
+}
+const phPending = [];
+function pumpPhotos() {
+  while (phBusy < 4 && phPending.length) {
+    const codes = phPending.shift();
     phBusy++;
     api('photos', { codes }).then(r => {
-      Object.keys(r).forEach(c => { if (r[c]) { S.ph[c] = r[c]; document.querySelectorAll(`[data-ph="${CSS.escape(c)}"]`).forEach(x => x.outerHTML = `<img class="pimg" src="${r[c]}" alt="">`); } });
-    }).catch(() => codes.forEach(c => delete S.phAsked[c])).finally(() => { phBusy--; if (phQueue.size) loadPhotos(); });
+      const keep = {};
+      Object.keys(r).forEach(c => { if (r[c]) { keep[c] = r[c]; showPhoto(c, r[c]); } });
+      phDB.put(keep);
+    }).catch(() => codes.forEach(c => delete S.phAsked[c])).finally(() => { phBusy--; pumpPhotos(); });
   }
 }
 
