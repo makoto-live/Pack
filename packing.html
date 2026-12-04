@@ -349,7 +349,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-12-04c';
+const BUILD = '2026-12-04d';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -898,7 +898,7 @@ async function doPack(override) {
   }
   const p = S.packPh[o.no];
   if (!p) { toast('📷 ຖ່າຍຮູບສິນຄ້າກ່ອນ'); $('#packIn').click(); return; }
-  if (!o.paid && !o.pickup && !(await confirmBox('ອໍເດີ #' + o.no + ' ຍັງບໍ່ຈ່າຍ. ຈັດເລີຍບໍ?'))) return;
+  if (!o.paid && !o.pickup && !isWholesale(o) && !(await confirmBox('ອໍເດີ #' + o.no + ' ຍັງບໍ່ຈ່າຍ. ຈັດເລີຍບໍ?'))) return;
   toast('ກຳລັງບັນທຶກຮູບ…', 8000); S.pending++;
   let r;
   try { r = await apiPost({ action: 'packphoto', tab: S.tab, orderNo: o.no, staff: S.staff, data: await toB64(p.file) }); }
