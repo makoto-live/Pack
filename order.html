@@ -400,11 +400,12 @@ function pumpPhotos() {
   while (phBusy < 4 && phPending.length) {
     const codes = phPending.shift();
     phBusy++;
-    api('photos', { codes }).then(r => {
+    const tries = (codes.tries || 0) + 1;
+    Promise.race([api('photos', { codes }), new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 40000))]).then(r => {
       const keep = {};
       Object.keys(r).forEach(c => { if (r[c]) { keep[c] = r[c]; showPhoto(c, r[c]); } });
       phDB.put(keep);
-    }).catch(() => codes.forEach(c => delete S.phAsked[c])).finally(() => { phBusy--; pumpPhotos(); });
+    }).catch(() => { if (tries < 3) { codes.tries = tries; phPending.push(codes); } else codes.forEach(c => delete S.phAsked[c]); }).finally(() => { phBusy--; pumpPhotos(); });
   }
 }
 
