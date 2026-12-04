@@ -192,7 +192,7 @@ let oosAt = 0;
 async function refreshOos(force) {
   const nos = S.orders.filter(isWholesale).map(o => o.no);
   if (!nos.length) return;
-  if (!force && Date.now() - oosAt < 20000) return;
+  if (!force && Date.now() - oosAt < 4000) return;
   oosAt = Date.now();
   try {
     const r = await moCall({ action: 'packInfo', from: 'pack', staff: S.staff || 'packing app', nos });
@@ -349,7 +349,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-12-04d';
+const BUILD = '2026-12-04e';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -358,10 +358,10 @@ async function checkUpdate() {
   } catch (e) {}
   if (S.newBuild && !S.cur && !S.queue && !S.pending && $('#modal').classList.contains('hidden') && $('#scanner').classList.contains('hidden')) {
     let last = 0; try { last = +sessionStorage.getItem('ps_reload') || 0; } catch (e) {}
-    if (Date.now() - last > 300000) { try { sessionStorage.setItem('ps_reload', Date.now()); } catch (e) {} location.replace(location.pathname + '?v=' + Date.now()); }
+    if (Date.now() - last > 30000) { try { sessionStorage.setItem('ps_reload', Date.now()); } catch (e) {} location.replace(location.pathname + '?v=' + Date.now()); }
   }
 }
-setInterval(checkUpdate, 120000);
+setInterval(checkUpdate, 20000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
 setTimeout(checkUpdate, 15000);
 

@@ -202,12 +202,15 @@ function invoiceHTML(o, edit) {
   <div style="margin-top:10px" class="mute">ກຳນົດຈ່າຍ (15 ວັນ): <b>${dfmt(o.due)}</b>${o.paid ? ` · ຈ່າຍແລ້ວ ${dtfmt(o.paidAt)}${o.paidBy ? ' · ' + esc(o.paidBy) : ''}` : ''}</div>
   ${o.note ? `<div class="mute" style="margin-top:4px">ໝາຍເຫດ: ${esc(o.note)}</div>` : ''}`;
 }
-function showInvoice(o) {
+function showInvoice(o, justPlaced) {
   const staffBtns = STAFF ? `
     <button class="btn ${o.paid ? '' : 'ok'}" data-paid="${esc(o.no)}" data-v="${o.paid ? 0 : 1}">${o.paid ? 'ຍົກເລີກ "ຈ່າຍແລ້ວ"' : '✓ ໝາຍວ່າຈ່າຍແລ້ວ'}</button>
     <button class="btn bad" data-cancel="${esc(o.no)}" data-undo="${o.status === 'cancelled' ? 1 : 0}">${o.status === 'cancelled' ? 'ເອົາບິນຄືນ' : 'ຍົກເລີກບິນ'}</button>` : `
     <button class="btn" data-reorder="${esc(o.no)}">🔁 ສັ່ງຄືນ</button>`;
-  openSheet(`<div id="invBody">${invoiceHTML(o, STAFF)}</div>
+  const top = justPlaced ? `<div style="background:var(--okbg);border:1px solid #bbf7d0;border-radius:12px;padding:12px;margin-bottom:12px">
+      <b>✓ ສົ່ງອໍເດີ ${esc(o.no)} ແລ້ວ</b><div class="mute" style="margin:4px 0 10px">ຂັ້ນສຸດທ້າຍ: ສົ່ງອໍເດີເຂົ້າກຸ່ມ WhatsApp ເພື່ອແຈ້ງພະນັກງານ Makoto</div>
+      <a class="btn ok full" target="_blank" rel="noopener" href="${esc(waLink(invoiceText(o)))}" style="font-size:17px;padding:15px">📲 ສົ່ງອໍເດີເຂົ້າກຸ່ມ WhatsApp</a></div>` : '';
+  openSheet(`${top}<div id="invBody">${invoiceHTML(o, STAFF)}</div>
     <div class="pills" style="margin:10px 0">${pills(o)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
       <a class="btn ok" id="waInv" target="_blank" rel="noopener" href="${esc(waLink(invoiceText(o)))}">📲 ສົ່ງເຂົ້າ WhatsApp</a>${staffBtns}
@@ -407,13 +410,13 @@ async function sendOrder() {
     const o = await api('place', { items: bs.map(x => ({ b: x, q: S.cart[x] })), address, note });
     S.cart = {}; saveCart(); store.del('draft'); S.acct = null; S.hist = null;
     S.view = 'acct'; render();
-    showInvoice(o);
+    showInvoice(o, true);
     toast('✓ ສົ່ງອໍເດີແລ້ວ: ' + o.no, 4000);
   } catch (e) { b.disabled = false; b.textContent = 'ສົ່ງອໍເດີ · ' + money(cartTotal()); say(e.message); }
 }
 
 async function acctView() {
-  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດບິນ…</div>';
+  if (!S.quiet) $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດບິນ…</div>';
   try { S.acct = await api('myorders'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const a = S.acct;
   $('#app').innerHTML = `<div class="section"><h4>ຍອດຄ້າງຈ່າຍ (${a.unpaid} ບິນ)</h4><div class="big">${money(a.balance)}</div>
@@ -439,7 +442,7 @@ function stmtText(x, cutDate) {
   return `ສະບາຍດີ ${x.shop} 🙏\nສະຫຼຸບຍອດທີ່ຕ້ອງຈ່າຍ Makoto ຮອບວັນທີ ${dfmt(cutDate)}\n\n${lines.join('\n')}\n\n💰 ລວມທີ່ຕ້ອງຈ່າຍ: ${money(x.balance)} (${x.invoices.length} ບິນ)\n\nເບິ່ງບິນທັງໝົດ: ${PAGE_URL}\nຂອບໃຈຫຼາຍໆ 🙏`;
 }
 async function stmtView() {
-  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  if (!S.quiet) $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
   let list;
   try { list = await api('statements'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   const c = cycleInfo();
@@ -457,7 +460,7 @@ async function stmtView() {
 }
 
 async function balView() {
-  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  if (!S.quiet) $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
   try { S.bal = await api('balances'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; if (/PIN/.test(e.message)) { store.del('staffAuth'); setTimeout(loginView, 1500); } return; }
   const list = S.bal.slice().sort((a, b) => b.balance - a.balance || a.shop.localeCompare(b.shop));
   const tot = list.reduce((s, x) => s + x.balance, 0), od = list.reduce((s, x) => s + x.overdue, 0);
@@ -475,7 +478,7 @@ async function balView() {
 async function shopOrdersView() {
   const code = S.shopSel;
   const info = (S.bal || []).find(x => x.code === code) || { shop: code, code };
-  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  if (!S.quiet) $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
   let a;
   try { a = await api('shopOrders', { code }); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
   S.acct = a;
@@ -502,10 +505,20 @@ document.addEventListener('click', e => {
   const z = $('#zoom'); if (z) { z.remove(); return; }
   if (e.target.matches('img.pimg')) { const d = document.createElement('div'); d.id = 'zoom'; d.innerHTML = `<img src="${e.target.src}">`; document.body.appendChild(d); }
 });
+/* live refresh: invoice and balance pages update by themselves every 10 s */
+setInterval(() => {
+  if (document.hidden || !S.me || !$('#ov').classList.contains('hidden') || document.getElementById('dlg')) return;
+  const q = document.getElementById('q');
+  if (q && (q.value || document.activeElement === q)) return;
+  if (['acct', 'bal', 'shopOrders', 'stmt'].includes(S.view)) {
+    const y = window.scrollY; S.quiet = true;
+    Promise.resolve(render()).finally(() => { S.quiet = false; window.scrollTo(0, y); });
+  }
+}, 10000);
 /* ===== router ===== */
 function render() {
   header(); cartBar();
-  ({ shop: shopView, cart: cartView, acct: acctView, bal: balView, shopOrders: shopOrdersView, stmt: stmtView })[S.view]();
+  return ({ shop: shopView, cart: cartView, acct: acctView, bal: balView, shopOrders: shopOrdersView, stmt: stmtView })[S.view]();
 }
 function start() { $('#tabs').classList.remove('hidden'); render(); }
 S.me ? start() : loginView();
