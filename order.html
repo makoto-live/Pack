@@ -35,7 +35,7 @@ main{padding:12px;max-width:760px;margin:0 auto 110px}
 .step button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700;color:var(--ink)}
 .step button.add{background:var(--ink);color:#fff;border-color:var(--ink)}
 .step input{width:52px;height:38px;text-align:center;border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:700}
-.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;border:0;border-radius:10px;padding:13px 16px;font-size:16px;font-weight:600;background:#e5e7eb;color:var(--ink);cursor:pointer;font-family:inherit}
+.btn{text-decoration:none;display:inline-flex;justify-content:center;align-items:center;gap:6px;border:0;border-radius:10px;padding:13px 16px;font-size:16px;font-weight:600;background:#e5e7eb;color:var(--ink);cursor:pointer;font-family:inherit}
 .btn.sm{padding:8px 12px;font-size:14px}.btn.pri{background:var(--pri);color:#fff}.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--badbg);color:#991b1b}.btn.dark{background:var(--ink);color:#fff}.btn.full{width:100%}
 .btn:disabled{opacity:.45}
 .section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
@@ -173,6 +173,23 @@ function pills(o) {
   return p.join('');
 }
 
+/* ===== WhatsApp ===== */
+const PAGE_URL = 'https://makoto-live.github.io/Pack/order.html';
+// Lao numbers: 20xxxxxxxx / 30xxxxxxx -> 856…, 8-digit mobile -> 85620…
+function waNumber(ph) {
+  let d = String(ph || '').replace(/\D/g, '').replace(/^0+/, '');
+  if (/^856/.test(d)) return d;
+  if (/^20\d{8}$/.test(d) || /^30\d{7}$/.test(d)) return '856' + d;
+  if (/^\d{8}$/.test(d)) return '85620' + d;
+  return d;
+}
+const waLink = (text, phone) => 'https://wa.me/' + (phone ? waNumber(phone) : '') + '?text=' + encodeURIComponent(text);
+function invoiceText(o) {
+  const lines = o.items.map((l, i) => l.oos ? `${i + 1}. ~${l.n}~ ✕ ໝົດສະຕັອກ` : `${i + 1}. ${l.n} × ${l.q} = ${money(l.a)}`);
+  return `🧾 ບິນ ${o.no} · Makoto order\n🏪 ${o.shop} (${o.code})\n📅 ${dtfmt(o.date)}\n📍 ${o.address}\n\n${lines.join('\n')}\n\n💰 ລວມ: ${money(o.total)}\n⏰ ກຳນົດຈ່າຍ: ${dfmt(o.due)}` +
+    (o.status === 'cancelled' ? '\n❌ ຍົກເລີກ' : o.paid ? '\n✅ ຈ່າຍແລ້ວ' : '') + (o.note ? '\n📝 ' + o.note : '');
+}
+
 /* ===== invoice ===== */
 function invoiceHTML(o, edit) {
   const stamp = o.status === 'cancelled' ? '<span class="stamp x">ຍົກເລີກ</span>' : o.paid ? '<span class="stamp">ຈ່າຍແລ້ວ PAID</span>' : '<span class="stamp u">ຍັງບໍ່ຈ່າຍ</span>';
@@ -193,9 +210,8 @@ function showInvoice(o) {
   openSheet(`<div id="invBody">${invoiceHTML(o, STAFF)}</div>
     <div class="pills" style="margin:10px 0">${pills(o)}</div>
     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-      <button class="btn dark" id="printInv">🖨 ພິມ / PDF</button>${staffBtns}
+      <a class="btn ok" id="waInv" target="_blank" rel="noopener" href="${esc(waLink(invoiceText(o)))}">📲 ສົ່ງເຂົ້າ WhatsApp</a>${staffBtns}
       <button class="btn" onclick="closeSheet()">ປິດ</button></div>`);
-  $('#printInv').onclick = () => { $('#printArea').innerHTML = invoiceHTML(o); window.print(); };
   const ro = $('[data-reorder]'); if (ro) ro.onclick = () => { o.items.forEach(l => { if (S.pmap[l.b]) S.cart[l.b] = Math.max(S.cart[l.b] || 0, l.q); }); saveCart(); closeSheet(); go('cart'); toast('ເພີ່ມເຂົ້າກະຕ່າແລ້ວ'); };
   const pb = $('[data-paid]'); if (pb) pb.onclick = () => markPaid({ no: o.no, value: pb.dataset.v === '1' });
   const cb = $('[data-cancel]'); if (cb) cb.onclick = () => cancelOrder(o.no, cb.dataset.undo === '1');
@@ -240,7 +256,7 @@ function header() {
   $('#who').classList.remove('hidden');
   $('#who').textContent = STAFF ? '👤 ' + S.me.staff : '🏪 ' + (S.me.shop || S.me.code);
   $('#who').onclick = async () => { if (await ask('ອອກຈາກລະບົບ?')) { store.del(STAFF ? 'staffAuth' : 'auth'); S.me = null; loginView(); } };
-  const t = STAFF ? [['bal', 'ຍອດຄ້າງຈ່າຍ']] : [['shop', 'ສິນຄ້າ'], ['cart', 'ກະຕ່າ'], ['acct', 'ບິນຂອງຂ້ອຍ']];
+  const t = STAFF ? [['bal', 'ຍອດຄ້າງຈ່າຍ'], ['stmt', '📅 ແຈ້ງຍອດ 15/30']] : [['shop', 'ສິນຄ້າ'], ['cart', 'ກະຕ່າ'], ['acct', 'ບິນຂອງຂ້ອຍ']];
   $('#tabs').classList.toggle('hidden', t.length < 2);
   $('#tabs').innerHTML = t.map(([k, l]) => `<button data-go="${k}" class="${S.view === k || (k === 'bal' && S.view === 'shopOrders') ? 'on' : ''}">${l}${k === 'cart' && cartCount() ? `<span class="badge">${cartCount()}</span>` : ''}</button>`).join('');
   $('#tabs').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
@@ -408,13 +424,46 @@ async function acctView() {
 }
 
 /* ===== staff ===== */
+/* 15th and end of month: send every shop its total to pay */
+function cycleInfo(d) {
+  d = d || new Date();
+  const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  const day = d.getDate();
+  const cut = day <= 15 ? 15 : Math.min(30, last); // the 30th (or last day of a short month)
+  const cutDate = new Date(d.getFullYear(), d.getMonth(), cut);
+  const today = day === 15 || day === Math.min(30, last);
+  return { cut: cutDate, key: cutDate.getFullYear() + '-' + (cutDate.getMonth() + 1) + '-' + cut, today };
+}
+function stmtText(x, cutDate) {
+  const lines = x.invoices.map(o => `• ${o.no} · ${dfmt(o.date)} · ${money(o.total)}`);
+  return `ສະບາຍດີ ${x.shop} 🙏\nສະຫຼຸບຍອດທີ່ຕ້ອງຈ່າຍ Makoto ຮອບວັນທີ ${dfmt(cutDate)}\n\n${lines.join('\n')}\n\n💰 ລວມທີ່ຕ້ອງຈ່າຍ: ${money(x.balance)} (${x.invoices.length} ບິນ)\n\nເບິ່ງບິນທັງໝົດ: ${PAGE_URL}\nຂອບໃຈຫຼາຍໆ 🙏`;
+}
+async function stmtView() {
+  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  let list;
+  try { list = await api('statements'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const c = cycleInfo();
+  const sent = store.get('stmtSent_' + c.key) || {};
+  list.sort((a, b) => b.balance - a.balance);
+  const tot = list.reduce((t, x) => t + x.balance, 0);
+  $('#app').innerHTML = `<div class="section"><h4>ແຈ້ງຍອດຮອບວັນທີ ${dfmt(c.cut)} ${c.today ? '· <b style="color:var(--bad)">ມື້ນີ້</b>' : ''}</h4>
+      <div class="big">${money(tot)}</div><div class="mute">${list.length} ຮ້ານ ມີຍອດຄ້າງ · ສົ່ງແລ້ວ ${list.filter(x => sent[x.code]).length}/${list.length}</div>
+      <div class="mute" style="margin-top:6px">ກົດ 📲 ແຕ່ລະຮ້ານ → WhatsApp ຈະເປີດຫາເບີລູກຄ້າ ພ້ອມຂໍ້ຄວາມສະຫຼຸບຍອດ → ກົດສົ່ງ.</div></div>
+    ${list.map(x => `<div class="section"><div class="row"><b>${esc(x.shop)} <span class="mute">${esc(x.code)}</span></b><b>${money(x.balance)}</b></div>
+      <div class="mute" style="margin:4px 0">${x.invoices.map(o => `${esc(o.no)} · ${dfmt(o.date)} · ${money(o.total)}`).join('<br>')}</div>
+      <div class="row" style="margin-top:8px">${x.phone ? `<a class="btn ${sent[x.code] ? '' : 'ok'} sm" target="_blank" rel="noopener" data-sent="${esc(x.code)}" href="${esc(waLink(stmtText(x, c.cut), x.phone))}">📲 ${sent[x.code] ? 'ສົ່ງແລ້ວ · ສົ່ງອີກ' : 'ສົ່ງໃຫ້ລູກຄ້າ'}</a>` : '<span class="pill bad">ບໍ່ມີເບີໂທ</span>'}
+      <span class="mute">${esc(x.phone)}</span></div></div>`).join('') || '<div class="center">ບໍ່ມີຍອດຄ້າງ 🎉</div>'}`;
+  $('#app').querySelectorAll('[data-sent]').forEach(a => a.addEventListener('click', () => { sent[a.dataset.sent] = Date.now(); store.set('stmtSent_' + c.key, sent); setTimeout(stmtView, 800); }));
+}
+
 async function balView() {
   $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
   try { S.bal = await api('balances'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; if (/PIN/.test(e.message)) { store.del('staffAuth'); setTimeout(loginView, 1500); } return; }
   const list = S.bal.slice().sort((a, b) => b.balance - a.balance || a.shop.localeCompare(b.shop));
   const tot = list.reduce((s, x) => s + x.balance, 0), od = list.reduce((s, x) => s + x.overdue, 0);
-  $('#app').innerHTML = `<div class="section"><div class="row"><div><h4 style="margin:0">ຍອດຄ້າງຈ່າຍທັງໝົດ</h4><div class="big">${money(tot)}</div></div>${od ? `<span class="pill bad">ເກີນກຳນົດ ${money(od)}</span>` : ''}</div></div>
-    <div class="search" style="top:52px"><input id="q" type="search" placeholder="🔍 ຄົ້ນຫາຮ້ານ"></div><div id="blist"></div>`;
+  const cy = cycleInfo();
+  $('#app').innerHTML = (cy.today ? `<button class="card" style="background:#fffbeb;border-color:#fde68a" onclick="go('stmt')"><b>📅 ມື້ນີ້ວັນທີ ${cy.cut.getDate()} — ແຈ້ງຍອດໃຫ້ລູກຄ້າ</b><div class="mute">ກົດເພື່ອສົ່ງສະຫຼຸບຍອດທາງ WhatsApp</div></button>` : '') + `<div class="section"><div class="row"><div><h4 style="margin:0">ຍອດຄ້າງຈ່າຍທັງໝົດ</h4><div class="big">${money(tot)}</div></div>${od ? `<span class="pill bad">ເກີນກຳນົດ ${money(od)}</span>` : ''}</div></div>
+    <div class="search"><input id="q" type="search" placeholder="🔍 ຄົ້ນຫາຮ້ານ"></div><div id="blist"></div>`;
   const draw = q => { q = (q || '').toLowerCase(); $('#blist').innerHTML = list.filter(x => !q || (x.shop + ' ' + x.code).toLowerCase().includes(q)).map(x => `
     <button class="card" data-code="${esc(x.code)}"><div class="row"><b>${esc(x.shop)} <span class="mute">${esc(x.code)}</span></b><b>${money(x.balance)}</b></div>
     <div class="pills">${x.unpaid ? `<span class="pill w">${x.unpaid} ບິນຄ້າງ</span>` : '<span class="pill y">ບໍ່ມີຍອດຄ້າງ</span>'}${x.overdue ? `<span class="pill bad">ເກີນກຳນົດ ${money(x.overdue)}</span>` : ''}
@@ -456,7 +505,7 @@ document.addEventListener('click', e => {
 /* ===== router ===== */
 function render() {
   header(); cartBar();
-  ({ shop: shopView, cart: cartView, acct: acctView, bal: balView, shopOrders: shopOrdersView })[S.view]();
+  ({ shop: shopView, cart: cartView, acct: acctView, bal: balView, shopOrders: shopOrdersView, stmt: stmtView })[S.view]();
 }
 function start() { $('#tabs').classList.remove('hidden'); render(); }
 S.me ? start() : loginView();
