@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="lo">
+<head>
+<meta charset="utf-8">
+<title>Makoto order</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<meta name="apple-mobile-web-app-title" content="Makoto order">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111827">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--ink:#1d2330;--mute:#6b7280;--line:#e5e7eb;--pri:#1f6feb;--ok:#16a34a;--okbg:#dcfce7;--warn:#d97706;--warnbg:#fef3c7;--bad:#dc2626;--badbg:#fee2e2;--gold:#FBC81A}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Lao","Phetsarath OT",sans-serif;background:var(--bg);color:var(--ink);font-size:16px;-webkit-tap-highlight-color:transparent}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:8px;align-items:center;padding:10px 12px;background:#111827;color:#fff}
+.brand{font-weight:700;white-space:nowrap}.brand i{font-style:normal;color:var(--gold)}
+.bar .sp{flex:1}
+.chipbtn{background:#374151;color:#fff;border:0;border-radius:999px;padding:8px 12px;font-size:14px;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:inherit}
+.tabs{position:sticky;top:52px;z-index:4;display:flex;background:#fff;border-bottom:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:12px 4px;font:inherit;font-size:15px;color:var(--mute);border-bottom:3px solid transparent}
+.tabs button.on{color:var(--ink);font-weight:700;border-bottom-color:var(--gold)}
+.badge{display:inline-block;min-width:20px;padding:1px 6px;border-radius:999px;background:var(--bad);color:#fff;font-size:12px;margin-left:4px}
+main{padding:12px;max-width:760px;margin:0 auto 110px}
+.search{display:flex;gap:6px;margin-bottom:10px;position:sticky;top:100px;z-index:3;background:var(--bg);padding:6px 0}
+.search input{flex:1;min-width:0;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px}
+.mute{color:var(--mute);font-size:14px}
+.prod{display:flex;gap:10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px;margin-bottom:8px}
+.prod.in{border-color:var(--gold);box-shadow:0 0 0 2px #fde68a}
+.pimg{width:64px;height:64px;flex:0 0 64px;border-radius:10px;object-fit:cover;background:#f3f4f6;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:24px;color:#cbd5e1}
+.nm{flex:1;min-width:0}.nm b{display:block;font-weight:600;overflow-wrap:anywhere}.nm .l2{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.price{font-weight:700;margin-top:2px}
+.step{display:flex;align-items:center;gap:4px}
+.step button{width:38px;height:38px;border-radius:10px;border:1px solid var(--line);background:#fff;font-size:20px;font-weight:700;color:var(--ink)}
+.step button.add{background:var(--ink);color:#fff;border-color:var(--ink)}
+.step input{width:52px;height:38px;text-align:center;border:1px solid var(--line);border-radius:10px;font-size:16px;font-weight:700}
+.btn{display:inline-flex;justify-content:center;align-items:center;gap:6px;border:0;border-radius:10px;padding:13px 16px;font-size:16px;font-weight:600;background:#e5e7eb;color:var(--ink);cursor:pointer;font-family:inherit}
+.btn.sm{padding:8px 12px;font-size:14px}.btn.pri{background:var(--pri);color:#fff}.btn.ok{background:var(--ok);color:#fff}.btn.bad{background:var(--badbg);color:#991b1b}.btn.dark{background:var(--ink);color:#fff}.btn.full{width:100%}
+.btn:disabled{opacity:.45}
+.section{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px}
+.section h4{margin:0 0 8px;font-size:14px;color:var(--mute);font-weight:600}
+label.f{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input.t,textarea.t{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font-size:16px;font-family:inherit}
+.row{display:flex;justify-content:space-between;gap:8px;align-items:center}
+.big{font-size:26px;font-weight:800}
+.pills{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.pill{font-size:12px;padding:3px 8px;border-radius:999px;background:#eef0f3;color:var(--mute);white-space:nowrap}
+.pill.y{background:var(--okbg);color:#166534}.pill.bad{background:var(--badbg);color:#991b1b}.pill.w{background:var(--warnbg);color:#92400e}.pill.p{background:#ede9fe;color:#5b21b6}
+.card{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:8px;font:inherit;color:inherit;cursor:pointer}
+.cartbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#111827;color:#fff;padding:10px 12px calc(10px + env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center}
+.cartbar .sp{flex:1}
+.center{text-align:center;padding:40px 16px;color:var(--mute)}
+.login{max-width:380px;margin:40px auto;background:#fff;border:1px solid var(--line);border-radius:16px;padding:20px}
+.login h2{margin:0 0 4px}
+.err{margin-top:10px;padding:10px;border-radius:8px;background:var(--badbg);color:#991b1b;font-size:14px}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);z-index:50;background:#111827;color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;max-width:90vw;text-align:center}
+.overlay{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:16px 16px 0 0;padding:16px;max-height:92vh;overflow:auto}
+.hidden{display:none!important}
+#dlg{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:20px}
+#dlg .box{background:#fff;border-radius:16px;padding:18px;max-width:380px;width:100%;white-space:pre-line}
+#dlg .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+table.inv{width:100%;border-collapse:collapse;font-size:14px}
+table.inv th,table.inv td{padding:7px 4px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+table.inv td.n,table.inv th.n{text-align:right;white-space:nowrap}
+.invhead{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px}
+.stamp{display:inline-block;white-space:nowrap;border:3px solid var(--ok);color:var(--ok);font-weight:800;padding:4px 12px;border-radius:8px;transform:rotate(-6deg);font-size:20px}
+.stamp.u{border-color:var(--bad);color:var(--bad)}.stamp.x{border-color:var(--mute);color:var(--mute)}
+.more{display:block;margin:10px auto}
+tr.oos td{color:#9ca3af}tr.oos .x{text-decoration:line-through}
+.oostag{display:inline-block;margin-top:3px;font-size:12px;font-weight:700;color:#991b1b;background:var(--badbg);border-radius:6px;padding:1px 6px;text-decoration:none}
+.oosbtn{margin-top:4px;border:1px solid #fecaca;background:#fff;color:#991b1b;border-radius:8px;padding:5px 8px;font:inherit;font-size:12px;font-weight:600}
+.oosbtn.undo{border-color:var(--line);color:var(--ink)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:8px;-webkit-overflow-scrolling:touch}
+.chips button{flex:none;border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 12px;font:inherit;font-size:14px;color:var(--ink)}
+.chips button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.az button{padding:6px 10px;min-width:34px;font-weight:600}
+.repeat{background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:12px;margin-bottom:10px}
+.last{font-size:13px;color:#92400e;margin-top:2px}
+img.pimg{cursor:zoom-in}
+#zoom{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;padding:16px}
+#zoom img{max-width:100%;max-height:100%;border-radius:12px;background:#fff}
+@media print{
+  body{background:#fff}
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block!important;padding:0}
+}
+#printArea{display:none}
+</style>
+</head>
+<body>
+<div class="bar">
+  <div class="brand">Makoto <i>order</i></div>
+  <div class="sp"></div>
+  <button class="chipbtn hidden" id="who"></button>
+</div>
+<div class="tabs hidden" id="tabs"></div>
+<main id="app"><div class="center">ກຳລັງໂຫຼດ…</div></main>
+<div class="cartbar hidden" id="cartbar"></div>
+<div class="overlay hidden" id="ov"><div class="sheet" id="sheet"></div></div>
+<div id="printArea"></div>
+
+<script>
+/* ===== config ===== */
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwSS85eI1RTjAp0R9OK9UQ7FAWdt3T0qbWRTAvGf-Rh9VqpA2trIBxDaF5e6b0-aIIlHQ/exec';
+const qs = new URLSearchParams(location.search);
+const store = {
+  get: k => { try { return JSON.parse(localStorage.getItem('wo_' + k)); } catch (e) { return null; } },
+  set: (k, v) => { try { localStorage.setItem('wo_' + k, JSON.stringify(v)); } catch (e) {} },
+  del: k => { try { localStorage.removeItem('wo_' + k); } catch (e) {} }
+};
+if (qs.get('api')) store.set('api', qs.get('api'));
+const API = store.get('api') || DEFAULT_API;
+const STAFF = qs.has('staff') || location.hash === '#staff';
+
+const S = {
+  me: store.get(STAFF ? 'staffAuth' : 'auth'), // customer: {code,pin,shop,phone,address}; staff: {apin,staff}
+  view: STAFF ? 'bal' : 'shop',
+  products: null, pmap: {}, q: '', shown: 60,
+  cart: store.get('cart') || {}, // barcode -> qty
+  acct: null, bal: null, shopSel: null, ph: {}, phAsked: {}, mode: 'all', hist: null
+};
+
+/* ===== helpers ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => Math.round(Number(n) || 0).toLocaleString('en-US') + ' ₭';
+const dfmt = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleDateString('en-GB', { timeZone: 'Asia/Vientiane' }); };
+const dtfmt = iso => { if (!iso) return ''; const d = new Date(iso); return isNaN(d) ? String(iso) : d.toLocaleString('en-GB', { timeZone: 'Asia/Vientiane', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' }); };
+const first = n => String(n || '').split('\n')[0].trim();
+const rest = n => String(n || '').split('\n').slice(1).join(' ').trim();
+let toastT;
+function toast(m, ms) { let t = $('.toast'); if (!t) { t = document.createElement('div'); t.className = 'toast'; document.body.appendChild(t); } t.textContent = m; t.classList.remove('hidden'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.add('hidden'), ms || 2200); }
+
+async function api(action, body) {
+  if (window.DEMO_API) { const auth0 = STAFF ? { apin: S.me && S.me.apin, staff: S.me && S.me.staff } : { code: S.me && S.me.code, pin: S.me && S.me.pin }; return window.DEMO_API(Object.assign({ action }, auth0, body || {})); }
+  if (!/^https:\/\/script\.google\.com\//.test(API)) throw new Error('ຍັງບໍ່ໄດ້ຕັ້ງ URL ຂອງ Apps Script (DEFAULT_API)');
+  const auth = STAFF ? { apin: S.me && S.me.apin, staff: S.me && S.me.staff } : { code: S.me && S.me.code, pin: S.me && S.me.pin };
+  let r;
+  try {
+    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, auth, body || {})), redirect: 'follow' });
+  } catch (e) { throw new Error('ເຊື່ອມຕໍ່ບໍ່ໄດ້. ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່.'); }
+  let j;
+  try { j = await r.json(); } catch (e) { throw new Error('ເຊີບເວີຕອບກັບຜິດພາດ'); }
+  if (!j.ok) throw new Error(j.error || 'Error');
+  return j.data;
+}
+
+/* in-page dialogs (browser confirm/alert are blocked in some app views) */
+function dialog(msg, two) {
+  return new Promise(res => {
+    const d = document.createElement('div'); d.id = 'dlg';
+    d.innerHTML = `<div class="box"><div>${esc(msg)}</div><div class="acts">${two ? '<button class="btn" data-a="0">ຍົກເລີກ</button>' : ''}<button class="btn pri" data-a="1">ຕົກລົງ</button></div></div>`;
+    d.addEventListener('click', e => { const a = e.target.dataset && e.target.dataset.a; if (a == null) return; e.stopPropagation(); d.remove(); res(a === '1'); });
+    document.body.appendChild(d); d.querySelector('[data-a="1"]').focus();
+  });
+}
+const ask = m => dialog(m, true), say = m => dialog(m, false);
+function openSheet(html) { $('#sheet').innerHTML = html; $('#ov').classList.remove('hidden'); }
+function closeSheet() { $('#ov').classList.add('hidden'); if (S.dirty) { S.dirty = false; render(); } }
+$('#ov').addEventListener('click', e => { if (e.target.id === 'ov') closeSheet(); });
+
+/* ===== status pills ===== */
+function pills(o) {
+  const p = [];
+  if (o.status === 'cancelled') return '<span class="pill">ຍົກເລີກ</span>';
+  p.push(o.shipped ? '<span class="pill y">🚚 ສົ່ງແລ້ວ</span>' : o.packed ? '<span class="pill p">📦 ຈັດແລ້ວ</span>' : '<span class="pill w">⏳ ລໍຖ້າຈັດ</span>');
+  if (o.paid) p.push('<span class="pill y">✓ ຈ່າຍແລ້ວ</span>');
+  else if (o.due && new Date(o.due) < new Date()) p.push(`<span class="pill bad">ເກີນກຳນົດ ${dfmt(o.due)}</span>`);
+  else p.push(`<span class="pill">ຄ້າງຈ່າຍ · ກຳນົດ ${dfmt(o.due)}</span>`);
+  if (o.tracking) p.push(`<span class="pill">${esc(o.tracking)}</span>`);
+  return p.join('');
+}
+
+/* ===== invoice ===== */
+function invoiceHTML(o, edit) {
+  const stamp = o.status === 'cancelled' ? '<span class="stamp x">ຍົກເລີກ</span>' : o.paid ? '<span class="stamp">ຈ່າຍແລ້ວ PAID</span>' : '<span class="stamp u">ຍັງບໍ່ຈ່າຍ</span>';
+  return `<div class="invhead"><div><div style="font-size:20px;font-weight:800">MAKOTO</div><div class="mute">ໃບບິນ / Invoice</div></div>
+    <div style="text-align:right"><div style="font-size:18px;font-weight:700">${esc(o.no)}</div><div class="mute">${dtfmt(o.date)}</div></div></div>
+  <div class="row" style="align-items:flex-start;margin-bottom:10px"><div><b>${esc(o.shop)}</b> <span class="mute">(${esc(o.code)})</span><div class="mute">${esc(o.phone)}</div><div class="mute">${esc(o.address)}</div></div>${stamp}</div>
+  <table class="inv"><thead><tr><th>#</th><th>ສິນຄ້າ</th><th class="n">ຈຳນວນ</th><th class="n">ລາຄາ</th><th class="n">ລວມ</th></tr></thead><tbody>
+  ${o.items.map((l, i) => `<tr class="${l.oos ? 'oos' : ''}"><td>${i + 1}</td><td><span class="x">${esc(l.n)}</span><div class="mute x">${esc(l.b)}</div>${l.oos ? '<span class="oostag">ໝົດສະຕັອກ · Out of stock</span>' : ''}${edit && o.status !== 'cancelled' ? `<div><button class="oosbtn ${l.oos ? 'undo' : ''}" data-oos="${i}">${l.oos ? '↩ ມີສິນຄ້າ' : '✕ ໝົດສະຕັອກ'}</button></div>` : ''}</td><td class="n x">${l.q}</td><td class="n x">${money(l.p)}</td><td class="n x">${money(l.a)}</td></tr>`).join('')}
+  </tbody><tfoot><tr><th colspan="4" class="n">ລວມທັງໝົດ</th><th class="n" style="font-size:16px">${money(o.total)}</th></tr></tfoot></table>
+  <div style="margin-top:10px" class="mute">ກຳນົດຈ່າຍ (15 ວັນ): <b>${dfmt(o.due)}</b>${o.paid ? ` · ຈ່າຍແລ້ວ ${dtfmt(o.paidAt)}${o.paidBy ? ' · ' + esc(o.paidBy) : ''}` : ''}</div>
+  ${o.note ? `<div class="mute" style="margin-top:4px">ໝາຍເຫດ: ${esc(o.note)}</div>` : ''}`;
+}
+function showInvoice(o) {
+  const staffBtns = STAFF ? `
+    <button class="btn ${o.paid ? '' : 'ok'}" data-paid="${esc(o.no)}" data-v="${o.paid ? 0 : 1}">${o.paid ? 'ຍົກເລີກ "ຈ່າຍແລ້ວ"' : '✓ ໝາຍວ່າຈ່າຍແລ້ວ'}</button>
+    <button class="btn bad" data-cancel="${esc(o.no)}" data-undo="${o.status === 'cancelled' ? 1 : 0}">${o.status === 'cancelled' ? 'ເອົາບິນຄືນ' : 'ຍົກເລີກບິນ'}</button>` : `
+    <button class="btn" data-reorder="${esc(o.no)}">🔁 ສັ່ງຄືນ</button>`;
+  openSheet(`<div id="invBody">${invoiceHTML(o, STAFF)}</div>
+    <div class="pills" style="margin:10px 0">${pills(o)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+      <button class="btn dark" id="printInv">🖨 ພິມ / PDF</button>${staffBtns}
+      <button class="btn" onclick="closeSheet()">ປິດ</button></div>`);
+  $('#printInv').onclick = () => { $('#printArea').innerHTML = invoiceHTML(o); window.print(); };
+  const ro = $('[data-reorder]'); if (ro) ro.onclick = () => { o.items.forEach(l => { if (S.pmap[l.b]) S.cart[l.b] = Math.max(S.cart[l.b] || 0, l.q); }); saveCart(); closeSheet(); go('cart'); toast('ເພີ່ມເຂົ້າກະຕ່າແລ້ວ'); };
+  const pb = $('[data-paid]'); if (pb) pb.onclick = () => markPaid({ no: o.no, value: pb.dataset.v === '1' });
+  const cb = $('[data-cancel]'); if (cb) cb.onclick = () => cancelOrder(o.no, cb.dataset.undo === '1');
+  $('#invBody').querySelectorAll('[data-oos]').forEach(x => x.onclick = async () => {
+    const i = Number(x.dataset.oos), l = o.items[i], val = !l.oos;
+    if (!await ask((val ? 'ໝາຍ "ໝົດສະຕັອກ": ' : 'ເອົາຄືນ (ມີສິນຄ້າ): ') + l.n + ' × ' + l.q + '?')) return;
+    x.disabled = true;
+    try { const n = await api('outOfStock', { no: o.no, i, b: l.b, value: val }); toast('✓ ບັນທຶກແລ້ວ · ລວມໃໝ່ ' + money(n.total), 2500); showInvoice(n); S.dirty = true; }
+    catch (e) { x.disabled = false; say(e.message); }
+  });
+}
+
+/* ===== customer ===== */
+function loginView() {
+  $('#tabs').classList.add('hidden'); $('#cartbar').classList.add('hidden'); $('#who').classList.add('hidden');
+  $('#app').innerHTML = STAFF ? `
+  <div class="login"><h2>Makoto order · ພະນັກງານ</h2><div class="mute">ບິນ ແລະ ຍອດຄ້າງຈ່າຍຂອງຮ້ານຂາຍສົ່ງ</div>
+    <label class="f">ຊື່ພະນັກງານ</label><input class="t" id="lStaff" autocomplete="name">
+    <label class="f">PIN ພະນັກງານ</label><input class="t" id="lPin" type="password" inputmode="numeric">
+    <button class="btn pri full" style="margin-top:14px" id="lGo">ເຂົ້າສູ່ລະບົບ</button><div id="lErr"></div></div>` : `
+  <div class="login"><h2>Makoto order</h2><div class="mute">ສຳລັບຮ້ານຂາຍສົ່ງ · Wholesale order</div>
+    <label class="f">ລະຫັດຮ້ານ (Shop code)</label><input class="t" id="lCode" autocapitalize="characters" autocomplete="username">
+    <label class="f">PIN</label><input class="t" id="lPin" type="password" inputmode="numeric" autocomplete="current-password">
+    <button class="btn pri full" style="margin-top:14px" id="lGo">ເຂົ້າສູ່ລະບົບ</button><div id="lErr"></div></div>`;
+  $('#lGo').onclick = async () => {
+    const b = $('#lGo'); b.disabled = true; $('#lErr').innerHTML = '';
+    try {
+      if (STAFF) {
+        S.me = { apin: $('#lPin').value.trim(), staff: $('#lStaff').value.trim() };
+        if (!S.me.staff) throw new Error('ກະລຸນາໃສ່ຊື່');
+        await api('adminLogin'); store.set('staffAuth', S.me);
+      } else {
+        S.me = { code: $('#lCode').value.trim(), pin: $('#lPin').value.trim() };
+        const r = await api('login'); Object.assign(S.me, r); store.set('auth', S.me);
+      }
+      start();
+    } catch (e) { S.me = null; $('#lErr').innerHTML = `<div class="err">${esc(e.message)}</div>`; b.disabled = false; }
+  };
+}
+
+function header() {
+  $('#who').classList.remove('hidden');
+  $('#who').textContent = STAFF ? '👤 ' + S.me.staff : '🏪 ' + (S.me.shop || S.me.code);
+  $('#who').onclick = async () => { if (await ask('ອອກຈາກລະບົບ?')) { store.del(STAFF ? 'staffAuth' : 'auth'); S.me = null; loginView(); } };
+  const t = STAFF ? [['bal', 'ຍອດຄ້າງຈ່າຍ']] : [['shop', 'ສິນຄ້າ'], ['cart', 'ກະຕ່າ'], ['acct', 'ບິນຂອງຂ້ອຍ']];
+  $('#tabs').classList.toggle('hidden', t.length < 2);
+  $('#tabs').innerHTML = t.map(([k, l]) => `<button data-go="${k}" class="${S.view === k || (k === 'bal' && S.view === 'shopOrders') ? 'on' : ''}">${l}${k === 'cart' && cartCount() ? `<span class="badge">${cartCount()}</span>` : ''}</button>`).join('');
+  $('#tabs').querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+}
+function go(v) { S.view = v; window.scrollTo(0, 0); render(); }
+
+const cartCount = () => Object.keys(S.cart).filter(b => S.cart[b] > 0).length;
+const cartTotal = () => Object.keys(S.cart).reduce((s, b) => s + (S.pmap[b] ? S.pmap[b].p * S.cart[b] : 0), 0);
+function saveCart() { Object.keys(S.cart).forEach(b => { if (!(S.cart[b] > 0)) delete S.cart[b]; }); store.set('cart', S.cart); }
+function setQty(b, q) { q = Math.max(0, Math.min(9999, Math.floor(Number(q) || 0))); if (q) S.cart[b] = q; else delete S.cart[b]; saveCart(); }
+
+function cartBar() {
+  const cb = $('#cartbar');
+  if (STAFF || S.view === 'cart' || !cartCount()) { cb.classList.add('hidden'); return; }
+  cb.classList.remove('hidden');
+  cb.innerHTML = `<div><div style="font-weight:700">${cartCount()} ລາຍການ</div><div style="font-size:14px;opacity:.8">${money(cartTotal())}</div></div><div class="sp"></div><button class="btn pri" id="toCart">ເບິ່ງກະຕ່າ →</button>`;
+  $('#toCart').onclick = () => go('cart');
+}
+
+async function loadProducts() {
+  if (S.products) return;
+  S.products = await api('products');
+  S.pmap = {}; S.products.forEach(p => S.pmap[p.b] = p);
+  // drop items from an old cart that are no longer sold
+  Object.keys(S.cart).forEach(b => { if (!S.pmap[b]) delete S.cart[b]; }); saveCart();
+}
+
+function stepper(b) {
+  const q = S.cart[b] || 0;
+  return q ? `<div class="step"><button data-dec="${esc(b)}">−</button><input data-q="${esc(b)}" type="number" inputmode="numeric" min="0" value="${q}"><button data-inc="${esc(b)}">+</button></div>`
+    : `<div class="step"><button class="add" data-inc="${esc(b)}">+</button></div>`;
+}
+function bindSteppers(root, after) {
+  root.querySelectorAll('[data-inc]').forEach(x => x.onclick = () => { setQty(x.dataset.inc, (S.cart[x.dataset.inc] || 0) + 1); after(x.dataset.inc); });
+  root.querySelectorAll('[data-dec]').forEach(x => x.onclick = () => { setQty(x.dataset.dec, (S.cart[x.dataset.dec] || 0) - 1); after(x.dataset.dec); });
+  root.querySelectorAll('[data-q]').forEach(x => { x.onchange = () => { setQty(x.dataset.q, x.value); after(x.dataset.q); }; x.onfocus = () => x.select(); });
+}
+
+function photo(p) {
+  const src = p.pic || S.ph[p.b];
+  return src ? `<img class="pimg" src="${esc(src)}" alt="" loading="lazy">` : `<div class="pimg" data-ph="${esc(p.b)}">📦</div>`;
+}
+function prodCard(p) {
+  const h = S.hist && S.hist[p.b];
+  return `<div class="prod ${S.cart[p.b] ? 'in' : ''}" id="p_${esc(p.b)}">${photo(p)}<div class="nm"><b>${esc(first(p.n))}</b>${rest(p.n) ? `<div class="l2">${esc(rest(p.n))}</div>` : ''}<div class="l2">${esc(p.b)}</div>
+    <div class="price">${money(p.p)} <span class="mute" style="font-weight:400">ລາຄາສົ່ງ</span></div>${p.sp ? `<div class="l2">ລາຄາແນະນຳຂາຍ ${money(p.sp)}</div>` : ''}
+    ${h ? `<div class="last">⭐ ສັ່ງລ່າສຸດ ${h.q} ອັນ (${dfmt(h.d)})</div>` : ''}</div>${stepper(p.b)}</div>`;
+}
+function refreshCard(b) {
+  if ($('#modes')) drawChips();
+  const el = document.getElementById('p_' + b);
+  if (el && el.parentNode && S.pmap[b]) { try { el.outerHTML = prodCard(S.pmap[b]); } catch (e) { return; } const n = document.getElementById('p_' + b); bindSteppers(n, refreshCard); observePhotos(n); }
+  cartBar(); header();
+}
+
+async function shopView() {
+  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດລາຍການສິນຄ້າ…</div>';
+  try { await loadProducts(); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  $('#app').innerHTML = `<div class="search"><input id="q" type="search" placeholder="🔍 ຄົ້ນຫາ ຊື່ ຫຼື ບາໂຄດ" value="${esc(S.q)}"></div>
+    <div class="chips" id="modes"></div><div id="plist"></div>`;
+  let t; $('#q').oninput = e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value; S.shown = 60; listProducts(); }, 200); };
+  drawChips(); listProducts();
+  if (!S.hist) loadHistory().then(() => { if (S.view === 'shop') { drawChips(); listProducts(); } });
+}
+/* what this shop ordered before (from its invoices) */
+async function loadHistory() {
+  try {
+    S.acct = await api('myorders');
+    S.hist = {};
+    S.acct.orders.filter(o => o.status !== 'cancelled').slice().reverse().forEach(o => o.items.forEach(l => {
+      const h = S.hist[l.b] || (S.hist[l.b] = { n: 0 });
+      h.n++; h.q = l.q; h.d = o.date;
+    }));
+  } catch (e) { S.hist = {}; }
+}
+function drawChips() {
+  const nh = S.hist ? Object.keys(S.hist).filter(b => S.pmap[b]).length : 0;
+  $('#modes').innerHTML = `<button data-m="all" class="${S.mode === 'all' ? 'on' : ''}">ທັງໝົດ (${S.products.length})</button>` +
+    `<button data-m="fav" class="${S.mode === 'fav' ? 'on' : ''}">⭐ ເຄີຍສັ່ງ (${nh})</button>` +
+    `<button data-m="cart" class="${S.mode === 'cart' ? 'on' : ''}">🛒 ໃນກະຕ່າ (${cartCount()})</button>`;
+  $('#modes').querySelectorAll('[data-m]').forEach(b => b.onclick = () => { S.mode = b.dataset.m; S.shown = 60; drawChips(); listProducts(); });
+}
+function base() {
+  if (S.mode === 'fav') return S.products.filter(p => S.hist && S.hist[p.b]);
+  if (S.mode === 'cart') return S.products.filter(p => S.cart[p.b]);
+  return S.products;
+}
+function filtered() {
+  let list = base();
+  const words = S.q.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return list;
+  return list.filter(p => { const h = (p.n + ' ' + p.all).toLowerCase(); return words.every(w => h.includes(w)); });
+}
+function listProducts() {
+  const list = filtered();
+  const el = $('#plist');
+  el.innerHTML = (list.length ? '' : `<div class="center">${S.mode === 'fav' && !S.q ? 'ຍັງບໍ່ເຄີຍສັ່ງ' : 'ບໍ່ພົບສິນຄ້າ'}</div>`) + list.slice(0, S.shown).map(prodCard).join('') +
+    (list.length > S.shown ? `<button class="btn more" id="more">ສະແດງເພີ່ມ (${list.length - S.shown})</button>` : '');
+  bindSteppers(el, refreshCard); observePhotos(el);
+  const m = $('#more'); if (m) m.onclick = () => { S.shown += 60; listProducts(); };
+}
+
+/* lazy product photos */
+let phQueue = new Set(), phTimer;
+const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.unobserve(e.target); phQueue.add(e.target.dataset.ph); clearTimeout(phTimer); phTimer = setTimeout(loadPhotos, 250); } }), { rootMargin: '200px' }) : null;
+function observePhotos(root) { if (io) root.querySelectorAll('[data-ph]').forEach(x => { if (!S.phAsked[x.dataset.ph]) io.observe(x); }); }
+async function loadPhotos() {
+  const codes = [...phQueue].filter(c => !S.phAsked[c]).slice(0, 30); phQueue = new Set([...phQueue].filter(c => !codes.includes(c)));
+  if (!codes.length) return;
+  codes.forEach(c => S.phAsked[c] = 1);
+  try {
+    const r = await api('photos', { codes });
+    Object.keys(r).forEach(c => { if (r[c]) { S.ph[c] = r[c]; document.querySelectorAll(`[data-ph="${CSS.escape(c)}"]`).forEach(x => x.outerHTML = `<img class="pimg" src="${r[c]}" alt="">`); } });
+  } catch (e) {}
+  if (phQueue.size) phTimer = setTimeout(loadPhotos, 100);
+}
+
+async function cartView() {
+  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  try { await loadProducts(); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const bs = Object.keys(S.cart).filter(b => S.pmap[b]);
+  if (!bs.length) { $('#app').innerHTML = `<div class="center">ກະຕ່າຍັງວ່າງ<br><br><button class="btn pri" onclick="go('shop')">ເລືອກສິນຄ້າ</button></div>`; return; }
+  const draft = store.get('draft') || {};
+  $('#app').innerHTML = `<div class="section"><h4>ກະຕ່າ · ${bs.length} ລາຍການ</h4>
+    ${bs.map(b => { const p = S.pmap[b]; return `<div class="prod" style="border:0;border-top:1px solid var(--line);border-radius:0;margin:0;padding:10px 0" id="c_${esc(b)}">${photo(p)}<div class="nm"><b>${esc(first(p.n))}</b><div class="l2">${esc(b)} · ${money(p.p)}</div><div class="price">${money(p.p * S.cart[b])}</div></div>${stepper(b)}</div>`; }).join('')}
+    <div class="row" style="border-top:2px solid var(--ink);padding-top:10px;margin-top:4px"><b>ລວມທັງໝົດ</b><span class="big">${money(cartTotal())}</span></div></div>
+  <div class="section"><h4>ການຈັດສົ່ງ</h4>
+    <label class="f">ທີ່ຢູ່ຈັດສົ່ງ / ຂົນສົ່ງ (Anousith, HAL, ຮັບເອງ…)</label><textarea class="t" id="addr" rows="2">${esc(draft.address != null ? draft.address : S.me.address || '')}</textarea>
+    <label class="f">ໝາຍເຫດ (ຖ້າມີ)</label><textarea class="t" id="note" rows="2">${esc(draft.note || '')}</textarea></div>
+  <div class="mute" style="margin:0 2px 10px">ຊຳລະເງິນ: ບິນ 15 ວັນ. ສິນຄ້າທີ່ໝົດສະຕັອກ ພະນັກງານຈະແຈ້ງກ່ອນຈັດສົ່ງ.</div>
+  <button class="btn ok full" id="send" style="font-size:18px;padding:16px">ສົ່ງອໍເດີ · ${money(cartTotal())}</button>
+  <button class="btn full" style="margin-top:8px" onclick="go('shop')">+ ເລືອກສິນຄ້າເພີ່ມ</button>`;
+  const keep = () => store.set('draft', { address: $('#addr').value, note: $('#note').value });
+  $('#addr').oninput = keep; $('#note').oninput = keep;
+  bindSteppers($('#app'), () => { cartView(); header(); });
+  observePhotos($('#app'));
+  $('#send').onclick = sendOrder;
+}
+
+async function sendOrder() {
+  const bs = Object.keys(S.cart).filter(b => S.pmap[b] && S.cart[b] > 0);
+  if (!bs.length) return;
+  const address = $('#addr').value.trim(), note = $('#note').value.trim();
+  if (!address) { toast('ກະລຸນາໃສ່ທີ່ຢູ່ຈັດສົ່ງ'); $('#addr').focus(); return; }
+  if (!await ask(`ຢືນຢັນສົ່ງອໍເດີ ${bs.length} ລາຍການ\nລວມ ${money(cartTotal())} ?`)) return;
+  const b = $('#send'); b.disabled = true; b.textContent = 'ກຳລັງສົ່ງ…';
+  try {
+    const o = await api('place', { items: bs.map(x => ({ b: x, q: S.cart[x] })), address, note });
+    S.cart = {}; saveCart(); store.del('draft'); S.acct = null; S.hist = null;
+    S.view = 'acct'; render();
+    showInvoice(o);
+    toast('✓ ສົ່ງອໍເດີແລ້ວ: ' + o.no, 4000);
+  } catch (e) { b.disabled = false; b.textContent = 'ສົ່ງອໍເດີ · ' + money(cartTotal()); say(e.message); }
+}
+
+async function acctView() {
+  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດບິນ…</div>';
+  try { S.acct = await api('myorders'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const a = S.acct;
+  $('#app').innerHTML = `<div class="section"><h4>ຍອດຄ້າງຈ່າຍ (${a.unpaid} ບິນ)</h4><div class="big">${money(a.balance)}</div>
+      ${a.overdue ? `<div class="pills"><span class="pill bad">ເກີນກຳນົດ ${money(a.overdue)}</span></div>` : a.nextDue ? `<div class="mute">ກຳນົດຈ່າຍຕໍ່ໄປ: ${dfmt(a.nextDue)}</div>` : ''}
+      <div class="mute" style="margin-top:6px">ຍອດຈະເປັນ 0 ເມື່ອພະນັກງານ MAKOTO ຢືນຢັນວ່າໄດ້ຮັບເງິນແລ້ວ.</div></div>
+    ${a.orders.length ? a.orders.map((o, i) => `<button class="card" data-i="${i}"><div class="row"><b>${esc(o.no)}</b><b>${money(o.total)}</b></div><div class="mute">${dtfmt(o.date)} · ${o.items.length} ລາຍການ</div><div class="pills">${pills(o)}</div></button>`).join('') : '<div class="center">ຍັງບໍ່ມີອໍເດີ</div>'}`;
+  $('#app').querySelectorAll('[data-i]').forEach(x => x.onclick = () => showInvoice(a.orders[Number(x.dataset.i)]));
+}
+
+/* ===== staff ===== */
+async function balView() {
+  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  try { S.bal = await api('balances'); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; if (/PIN/.test(e.message)) { store.del('staffAuth'); setTimeout(loginView, 1500); } return; }
+  const list = S.bal.slice().sort((a, b) => b.balance - a.balance || a.shop.localeCompare(b.shop));
+  const tot = list.reduce((s, x) => s + x.balance, 0), od = list.reduce((s, x) => s + x.overdue, 0);
+  $('#app').innerHTML = `<div class="section"><div class="row"><div><h4 style="margin:0">ຍອດຄ້າງຈ່າຍທັງໝົດ</h4><div class="big">${money(tot)}</div></div>${od ? `<span class="pill bad">ເກີນກຳນົດ ${money(od)}</span>` : ''}</div></div>
+    <div class="search" style="top:52px"><input id="q" type="search" placeholder="🔍 ຄົ້ນຫາຮ້ານ"></div><div id="blist"></div>`;
+  const draw = q => { q = (q || '').toLowerCase(); $('#blist').innerHTML = list.filter(x => !q || (x.shop + ' ' + x.code).toLowerCase().includes(q)).map(x => `
+    <button class="card" data-code="${esc(x.code)}"><div class="row"><b>${esc(x.shop)} <span class="mute">${esc(x.code)}</span></b><b>${money(x.balance)}</b></div>
+    <div class="pills">${x.unpaid ? `<span class="pill w">${x.unpaid} ບິນຄ້າງ</span>` : '<span class="pill y">ບໍ່ມີຍອດຄ້າງ</span>'}${x.overdue ? `<span class="pill bad">ເກີນກຳນົດ ${money(x.overdue)}</span>` : ''}
+    <span class="pill">ເດືອນນີ້ ${money(x.monthSales)}</span>${x.lastOrder ? `<span class="pill">ສັ່ງລ່າສຸດ ${dfmt(x.lastOrder)}</span>` : ''}</div></button>`).join('') || '<div class="center">ບໍ່ພົບຮ້ານ</div>';
+    $('#blist').querySelectorAll('[data-code]').forEach(b => b.onclick = () => { S.shopSel = b.dataset.code; go('shopOrders'); }); };
+  $('#q').oninput = e => draw(e.target.value); draw('');
+}
+
+async function shopOrdersView() {
+  const code = S.shopSel;
+  const info = (S.bal || []).find(x => x.code === code) || { shop: code, code };
+  $('#app').innerHTML = '<div class="center">ກຳລັງໂຫຼດ…</div>';
+  let a;
+  try { a = await api('shopOrders', { code }); } catch (e) { $('#app').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  S.acct = a;
+  $('#app').innerHTML = `<button class="btn sm" onclick="go('bal')">← ທຸກຮ້ານ</button>
+    <div class="section" style="margin-top:10px"><h4>${esc(info.shop)} (${esc(code)}) · ${a.unpaid} ບິນຄ້າງ</h4><div class="big">${money(a.balance)}</div>
+    ${a.overdue ? `<div class="pills"><span class="pill bad">ເກີນກຳນົດ ${money(a.overdue)}</span></div>` : ''}
+    ${a.unpaid ? `<button class="btn ok full" style="margin-top:10px" id="payAll">✓ ໄດ້ຮັບເງິນແລ້ວ — ໝາຍທັງໝົດວ່າຈ່າຍແລ້ວ (${money(a.balance)})</button>` : ''}</div>
+    ${a.orders.map((o, i) => `<button class="card" data-i="${i}"><div class="row"><b>${esc(o.no)}</b><b>${money(o.total)}</b></div><div class="mute">${dtfmt(o.date)} · ${o.items.length} ລາຍການ</div><div class="pills">${pills(o)}</div></button>`).join('') || '<div class="center">ຍັງບໍ່ມີອໍເດີ</div>'}`;
+  $('#app').querySelectorAll('[data-i]').forEach(x => x.onclick = () => showInvoice(a.orders[Number(x.dataset.i)]));
+  const pa = $('#payAll'); if (pa) pa.onclick = () => markPaid({ code, value: true }, `ຢືນຢັນວ່າ ${info.shop} ຈ່າຍແລ້ວ ${a.unpaid} ບິນ ລວມ ${money(a.balance)}?`);
+}
+
+async function markPaid(body, msg) {
+  if (!await ask(msg || (body.value ? `ໝາຍບິນ ${body.no} ວ່າຈ່າຍແລ້ວ?` : `ຍົກເລີກ "ຈ່າຍແລ້ວ" ຂອງບິນ ${body.no}?`))) return;
+  try { const r = await api('setPaid', body); closeSheet(); toast('✓ ບັນທຶກແລ້ວ: ' + r.marked.join(', '), 3000); render(); }
+  catch (e) { say(e.message); }
+}
+async function cancelOrder(no, undo) {
+  if (!await ask(undo ? `ເອົາບິນ ${no} ຄືນ?` : `ຍົກເລີກບິນ ${no}? (ຈະບໍ່ນັບໃນຍອດຄ້າງຈ່າຍ)`)) return;
+  try { await api('cancel', { no, undo }); closeSheet(); toast('✓ ບັນທຶກແລ້ວ'); render(); } catch (e) { say(e.message); }
+}
+
+document.addEventListener('click', e => {
+  const z = $('#zoom'); if (z) { z.remove(); return; }
+  if (e.target.matches('img.pimg')) { const d = document.createElement('div'); d.id = 'zoom'; d.innerHTML = `<img src="${e.target.src}">`; document.body.appendChild(d); }
+});
+/* ===== router ===== */
+function render() {
+  header(); cartBar();
+  ({ shop: shopView, cart: cartView, acct: acctView, bal: balView, shopOrders: shopOrdersView })[S.view]();
+}
+function start() { $('#tabs').classList.remove('hidden'); render(); }
+S.me ? start() : loginView();
+</script>
+</body>
+</html>
