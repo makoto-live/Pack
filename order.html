@@ -138,12 +138,20 @@ async function api(action, body) {
   if (window.DEMO_API) { const auth0 = STAFF ? { apin: S.me && S.me.apin, staff: S.me && S.me.staff } : { code: S.me && S.me.code, pin: S.me && S.me.pin }; return window.DEMO_API(Object.assign({ action }, auth0, body || {})); }
   if (!/^https:\/\/script\.google\.com\//.test(API)) throw new Error('ຍັງບໍ່ໄດ້ຕັ້ງ URL ຂອງ Apps Script (DEFAULT_API)');
   const auth = STAFF ? { apin: S.me && S.me.apin, staff: S.me && S.me.staff } : { code: S.me && S.me.code, pin: S.me && S.me.pin };
-  let r;
-  try {
-    r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ action }, auth, body || {})), redirect: 'follow' });
-  } catch (e) { throw new Error('ເຊື່ອມຕໍ່ບໍ່ໄດ້. ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່.'); }
-  let j;
-  try { j = await r.json(); } catch (e) { throw new Error('ເຊີບເວີຕອບກັບຜິດພາດ'); }
+  // a read that hangs is cancelled after 45 s and sent once more; placing an order is never cancelled or repeated
+  const safe = action !== 'place';
+  const payload = JSON.stringify(Object.assign({ action }, auth, body || {}));
+  let j, lastErr;
+  for (let attempt = 0; attempt < (safe ? 2 : 1) && !j; attempt++) {
+    const ctl = safe && 'AbortController' in window ? new AbortController() : null;
+    const timer = setTimeout(() => ctl && ctl.abort(), 45000);
+    try {
+      const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: payload, redirect: 'follow', signal: ctl ? ctl.signal : undefined });
+      try { j = await r.json(); } catch (e) { lastErr = new Error('ເຊີບເວີຕອບກັບຜິດພາດ'); }
+    } catch (e) { lastErr = new Error('ເຊື່ອມຕໍ່ບໍ່ໄດ້. ກວດອິນເຕີເນັດ ແລ້ວລອງໃໝ່.'); }
+    finally { clearTimeout(timer); }
+  }
+  if (!j) throw lastErr;
   if (!j.ok) throw new Error(j.error || 'Error');
   return j.data;
 }
