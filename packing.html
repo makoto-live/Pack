@@ -349,7 +349,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-12-04e';
+const BUILD = '2026-12-04f';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
@@ -465,7 +465,7 @@ function renderOrder() {
       ${o.status ? `<div class="mute">${esc(o.status)}</div>` : ''}
       ${o.tracking ? `<div class="mute">ເລກພັດສະດຸ: ${esc(o.tracking)}</div>` : ''}
       ${o.pickup ? '<div class="pills"><span class="pill p">🏪 ຮັບໜ້າຮ້ານ (ຍັງບໍ່ຈ່າຍ)</span></div>' : ''}
-      ${isWholesale(o) ? (!o.packed ? '<div class="pills"><span class="pill p">🏪 ຂາຍສົ່ງ · ບິນ 15 ວັນ — ຈັດໄດ້ເລີຍ</span></div>' : '') : !o.packed && !o.paid && !o.pickup ? '<div class="warnbox">⚠ ອໍເດີນີ້ຍັງບໍ່ຈ່າຍ — ຈັດເມື່ອຈ່າຍແລ້ວ ຫຼື ເປັນຮັບໜ້າຮ້ານ</div>' : ''}
+      ${isWholesale(o) ? (!o.packed ? '<div class="pills"><span class="pill p">🏪 ຂາຍສົ່ງ · ຈ່າຍວັນທີ 15/30 — ຈັດໄດ້ເລີຍ</span></div>' : '') : !o.packed && !o.paid && !o.pickup ? '<div class="warnbox">⚠ ອໍເດີນີ້ຍັງບໍ່ຈ່າຍ — ຈັດເມື່ອຈ່າຍແລ້ວ ຫຼື ເປັນຮັບໜ້າຮ້ານ</div>' : ''}
     </div>
     <div class="section">
       <h4>ລາຍການສິນຄ້າ ${o.packed ? '' : `· ກວດແລ້ວ ${got}/${need}`}</h4>

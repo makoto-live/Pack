@@ -200,7 +200,7 @@ function invoiceHTML(o, edit) {
   <table class="inv"><thead><tr><th>#</th><th>ສິນຄ້າ</th><th class="n">ຈຳນວນ</th><th class="n">ລາຄາ</th><th class="n">ລວມ</th></tr></thead><tbody>
   ${o.items.map((l, i) => `<tr class="${l.oos ? 'oos' : ''}"><td>${i + 1}</td><td><span class="x">${esc(l.n)}</span><div class="mute x">${esc(l.b)}</div>${l.oos ? '<span class="oostag">ໝົດສະຕັອກ · Out of stock</span>' : ''}${edit && o.status !== 'cancelled' ? `<div><button class="oosbtn ${l.oos ? 'undo' : ''}" data-oos="${i}">${l.oos ? '↩ ມີສິນຄ້າ' : '✕ ໝົດສະຕັອກ'}</button></div>` : ''}</td><td class="n x">${l.q}</td><td class="n x">${money(l.p)}</td><td class="n x">${money(l.a)}</td></tr>`).join('')}
   </tbody><tfoot><tr><th colspan="4" class="n">ລວມທັງໝົດ</th><th class="n" style="font-size:16px">${money(o.total)}</th></tr></tfoot></table>
-  <div style="margin-top:10px" class="mute">ກຳນົດຈ່າຍ (15 ວັນ): <b>${dfmt(o.due)}</b>${o.paid ? ` · ຈ່າຍແລ້ວ ${dtfmt(o.paidAt)}${o.paidBy ? ' · ' + esc(o.paidBy) : ''}` : ''}</div>
+  <div style="margin-top:10px" class="mute">ກຳນົດຈ່າຍ: <b>${dfmt(o.due)}</b>${o.paid ? ` · ຈ່າຍແລ້ວ ${dtfmt(o.paidAt)}${o.paidBy ? ' · ' + esc(o.paidBy) : ''}` : ''}</div>
   ${o.note ? `<div class="mute" style="margin-top:4px">ໝາຍເຫດ: ${esc(o.note)}</div>` : ''}`;
 }
 function showInvoice(o, justPlaced) {
@@ -395,7 +395,7 @@ async function cartView() {
   <div class="section"><h4>ການຈັດສົ່ງ</h4>
     <label class="f">ທີ່ຢູ່ຈັດສົ່ງ / ຂົນສົ່ງ (Anousith, HAL, ຮັບເອງ…)</label><textarea class="t" id="addr" rows="2">${esc(draft.address != null ? draft.address : S.me.address || '')}</textarea>
     <label class="f">ໝາຍເຫດ (ຖ້າມີ)</label><textarea class="t" id="note" rows="2">${esc(draft.note || '')}</textarea></div>
-  <div class="mute" style="margin:0 2px 10px">ຊຳລະເງິນ: ບິນ 15 ວັນ. ສິນຄ້າທີ່ໝົດສະຕັອກ ພະນັກງານຈະແຈ້ງກ່ອນຈັດສົ່ງ.</div>
+  <div class="mute" style="margin:0 2px 10px">ຊຳລະເງິນ: ຈ່າຍທຸກວັນທີ 15 ແລະ 30 ຂອງເດືອນ (ສັ່ງວັນທີ 1–15 ຈ່າຍວັນທີ 15, ສັ່ງວັນທີ 16–30 ຈ່າຍວັນທີ 30). ສິນຄ້າທີ່ໝົດສະຕັອກ ພະນັກງານຈະແຈ້ງກ່ອນຈັດສົ່ງ.</div>
   <button class="btn ok full" id="send" style="font-size:18px;padding:16px">ສົ່ງອໍເດີ · ${money(cartTotal())}</button>
   <button class="btn full" style="margin-top:8px" onclick="go('shop')">+ ເລືອກສິນຄ້າເພີ່ມ</button>`;
   const keep = () => store.set('draft', { address: $('#addr').value, note: $('#note').value });
