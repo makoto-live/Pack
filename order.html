@@ -280,8 +280,11 @@ function cartBar() {
 }
 
 async function loadProducts() {
-  if (S.products) return;
-  S.products = await api('products');
+  // the price list is fetched again after 60 s, so wholesale price edits reach open pages
+  if (S.products && Date.now() - S.productsAt < 60000) return;
+  if (S.products) { try { S.products = await api('products'); } catch (e) { return; } }
+  else S.products = await api('products');
+  S.productsAt = Date.now();
   S.pmap = {}; S.products.forEach(p => S.pmap[p.b] = p);
   // drop items from an old cart that are no longer sold
   Object.keys(S.cart).forEach(b => { if (!S.pmap[b]) delete S.cart[b]; }); saveCart();
