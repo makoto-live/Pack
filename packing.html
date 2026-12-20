@@ -149,13 +149,17 @@ async function api(fn, arg) {
   if (d && d.order) normFree(d.order, tab);
   return d;
 }
-/* "( 1 free 1)" products: the sheet counts deals, so 1 = 2 pieces, 2 = 4 … (live tabs from Nov 2026 on). */
+/* "( N free M)" products: the sheet counts deals, so 1 deal = N+M pieces — "1 free 1": 1 = 2, "4 free 1": 1 = 5 (live tabs from Nov 2026 on; tabs without a date too). */
 function tabTime(name) { const m = String(name || '').match(/(\d{1,2})[.\/-](\d{1,2})[.\/-](\d{2,4})/); if (!m) return 0; let y = +m[3]; if (y < 100) y += 2000; return new Date(y, +m[2] - 1, +m[1]).getTime(); }
 function normFree(o, tab) {
-  if (!o || !o.items || tabTime(tab) < new Date(2026, 10, 1).getTime()) return;
-  o.items.forEach(it => { if (!it.free && /1\s*free\s*1/i.test((it.name || '') + ' ' + (it.raw || ''))) { it.free = true; it.deal = it.qty; it.qty = it.qty * 2; } });
+  const t = tabTime(tab);
+  if (!o || !o.items || (t && t < new Date(2026, 10, 1).getTime())) return;
+  o.items.forEach(it => {
+    const m = !it.free && ((it.name || '') + ' ' + (it.raw || '')).match(/(\d+)\s*free\s*(\d+)/i);
+    if (m) { it.free = true; it.buy = +m[1]; it.get = +m[2]; it.deal = it.qty; it.qty = it.qty * (it.buy + it.get); }
+  });
 }
-const freeTag = it => it.free ? `<div style="margin-top:4px"><span class="pill p">🎁 1 ແຖມ 1 · ສັ່ງ ${it.deal} = ເອົາ ${it.qty} ອັນ</span></div>` : '';
+const freeTag = it => it.free ? `<div style="margin-top:4px"><span class="pill p">🎁 ${it.buy} ແຖມ ${it.get} · ສັ່ງ ${it.deal} = ເອົາ ${it.qty} ອັນ</span></div>` : '';
 async function apiPost(body) {
   let r;
   try { r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ pin: S.pin }, body)), redirect: 'follow' }); }
@@ -349,7 +353,7 @@ async function refreshTabs() {
 }
 setInterval(refreshTabs, 120000);
 /* Auto-update: when a new version of the app is published, reload at a safe moment (on the order list, nothing open). */
-const BUILD = '2026-12-04f';
+const BUILD = '2026-12-20a';
 async function checkUpdate() {
   try {
     const t = await (await fetch(location.pathname + '?v=' + Date.now(), { cache: 'no-store' })).text();
